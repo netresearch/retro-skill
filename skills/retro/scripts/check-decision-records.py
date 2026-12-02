@@ -40,6 +40,7 @@ Accepted declaration lines in AGENTS.md (list markers and bold are ignored):
 
     ADRs: yes — `docs/adr/`
     ADRs: no — decisions are recorded in the PR description
+    Before making architectural changes, read the relevant ADRs in `docs/adr/`.
 
 Accepted anchors in a record (an ADR file, or a section of any AGENTS.md in
 the repository), on one line, wrapped, or as a list below the field:
@@ -107,6 +108,11 @@ _BOLD = r"(?:\*\*|__)?"
 _DECL = re.compile(
     rf"^{_BOLD}ADRs?{_BOLD}\s*:{_BOLD}\s*(yes|no|ja|nein)\b(.*)$", re.IGNORECASE
 )
+_READ_ADRS = re.compile(
+    r"^(?:\*\*important:\*\*\s+)?(?:before making architectural changes,\s+)?"
+    r"read (?:the )?(?:relevant )?ADRs in `([^`\n]+)`(?:[.!](?=\s|$)|$)",
+    re.IGNORECASE,
+)
 _FIELD = re.compile(rf"^{_BOLD}(status|touches){_BOLD}\s*:{_BOLD}(.*)$", re.IGNORECASE)
 _ANY_FIELD = re.compile(r"^(?:\*\*|__)?[\w-]+(?: [\w-]+)*(?:\*\*|__)?:")
 _SEPARATORS = " \t—–:-"
@@ -167,6 +173,9 @@ def _declarations(text: str) -> list[tuple[int, str, str, str]]:
                 answer = "yes" if m.group(1).lower() in ("yes", "ja") else "no"
                 rest = m.group(2).strip(_SEPARATORS)
                 decls.append((n, answer, rest, _dir_key(rest, codes, links)))
+            elif (directive := _READ_ADRS.match(line)) and directive[1] in codes:
+                target = _strip_dot_slash(directive[1]).rstrip("/")
+                decls.append((n, "yes", directive[1], target))
     return decls
 
 
@@ -558,7 +567,9 @@ def _is_record_file(f: Path) -> bool:
 
 
 def _adr_records(repo: Path, policy: dict) -> list[dict]:
-    if policy["status"] != "yes" or not policy["adr_dir"]:
+    # A missing authoring guide does not hide records in the named directory.
+    # Conflicting declarations leave adr_dir unset.
+    if not policy["adr_dir"]:
         return []
     d = _inside(repo, policy["adr_dir"])
     if d is None or not d.is_dir():
