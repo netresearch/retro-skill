@@ -75,8 +75,9 @@ there is still `project-rule`.
 
 **Decision records.** A decision — what was chosen, what was ruled out and
 why — is a `project-rule` too. Its place is the one the root `AGENTS.md`
-declares in its Key Decisions, as `**ADRs:** yes — <directory>` or
-`**ADRs:** no — <where decisions are recorded instead>`:
+  declares, as `**ADRs:** yes — <directory>` or
+  `**ADRs:** no — <where decisions are recorded instead>`. An instruction
+  such as “read the relevant ADRs in `docs/adr/`” also declares the directory.
 
 - With `yes`, write a new record in that directory and follow the directory's
   own `AGENTS.md`. Never change an accepted decision in place: a new record
