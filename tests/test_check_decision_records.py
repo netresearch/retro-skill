@@ -113,6 +113,16 @@ class PolicyTest(unittest.TestCase):
         )
         self.assertIn("disagreeing", self.repo.report()["policy"]["problems"][0])
 
+    def test_wrapped_read_directive_preserves_context(self):
+        self.repo.write("docs/adr/AGENTS.md")
+        for prose, expected in (
+            ("Read the relevant\nADRs in `docs/adr/`.", "yes"),
+            ("Do not\nread the ADRs in `docs/adr/`.", "undefined"),
+        ):
+            with self.subTest(prose=prose):
+                self.repo.write("AGENTS.md", "# Project\n\n" + prose)
+                self.assertEqual(self.repo.report()["policy"]["status"], expected)
+
     def test_examples_are_not_read_directives(self):
         self.repo.write(
             "AGENTS.md",

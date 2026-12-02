@@ -173,9 +173,16 @@ def _declarations(text: str) -> list[tuple[int, str, str, str]]:
                 answer = "yes" if m.group(1).lower() in ("yes", "ja") else "no"
                 rest = m.group(2).strip(_SEPARATORS)
                 decls.append((n, answer, rest, _dir_key(rest, codes, links)))
-            elif (directive := _READ_ADRS.match(line)) and directive[1] in codes:
-                target = _strip_dot_slash(directive[1]).rstrip("/")
-                decls.append((n, "yes", directive[1], target))
+        # A soft wrap belongs to the same instruction, including any leading
+        # negation. Matching from the start of each physical line loses that.
+        paragraph = " ".join(line.strip() for line in tok.content.splitlines())
+        directive = _READ_ADRS.match(paragraph)
+        if directive and any(
+            child.type == "code_inline" and child.content == directive[1]
+            for child in tok.children or []
+        ):
+            target = _strip_dot_slash(directive[1]).rstrip("/")
+            decls.append((tok.map[0] + 1, "yes", directive[1], target))
     return decls
 
 
