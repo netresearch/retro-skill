@@ -43,3 +43,8 @@ Never edit an accepted record. Write a new record that states the new
 decision and its reason, and set the old record's status to
 `Superseded by ADR-NNN`. A typo, a broken link or a `**Touches:**` path
 that moved with its code may be fixed in place.
+
+## Detector and collector output decisions
+
+- [ADR-009: Mechanical detector findings and signal selection](ADR-009-mechanical-detector-output.md)
+- [ADR-010: Review feedback and detail lookups](ADR-010-review-collector-output.md)
