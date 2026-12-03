@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 
 """A21 (a write into an auto-memory store) and the request-log events that
 replay earlier messages in a Claude Code transcript."""

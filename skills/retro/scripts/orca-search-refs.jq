@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 #
 # jq -e -s -f orca-search-refs.jq. A failed/empty pipe is a coverage gap.
 # Project only the fields needed to find the original. Untrusted titles,

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 """A1, A9 and A19 on Code Mode sessions: what the script wrapper adds is noise."""
 
 from __future__ import annotations
