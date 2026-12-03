@@ -26,7 +26,7 @@ jobs:
   test:
     name: Python
     # Union of the called workflow's job permissions (bandit, test): contents: read.
-    uses: netresearch/skill-repo-skill/.github/workflows/ci-python.yml@main
+    uses: lufox-digital/skill-repo-skill/.github/workflows/ci-python.yml@main
     permissions:
       contents: read
     with:

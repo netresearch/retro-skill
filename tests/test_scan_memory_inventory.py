@@ -668,7 +668,7 @@ class PruneIndexLineRealLinesTest(unittest.TestCase):
             " `release-slsa.yml`; dep `netresearch/go-cron`) ·"
             " `sdk-api-central-station` (PHP CRM SDK; common fix: stale PHPStan"
             " baseline) · glpi-docker-compose-stack (GLPI 11,"
-            " ghcr.io/netresearch/glpi-php-fpm) · archived,"
+            " ghcr.io/lufox-digital/glpi-php-fpm) · archived,"
             " unarchive→change→re-archive: vault-read"
         )
         line = head + " ([vault-read.md](vault-read.md)), node-vault, satis-git\n"
