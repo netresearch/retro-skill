@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
-<!-- SPDX-FileCopyrightText: Netresearch DTT GmbH -->
+<!-- SPDX-FileCopyrightText: Lufox Digital GmbH -->
 
 # retro — session retrospectives for agent systems
 
@@ -367,7 +367,7 @@ A pull request that adds or changes behaviour in a script adds or updates a test
 
 ## Governance and policies
 
-This repository follows the Netresearch organisation policies:
+This repository follows the Lufox organisation policies:
 
 - [Governance](https://github.com/netresearch/.github/blob/main/GOVERNANCE.md): ownership, roles, how decisions are made and disputes resolved, and continuity.
 - [Roadmap](https://github.com/netresearch/.github/blob/main/ROADMAP.md): planned and explicitly excluded work for the coming year.
@@ -391,4 +391,4 @@ Issues and PRs are welcome at <https://github.com/netresearch/retro-skill/issues
 
 Code is licensed under [MIT](LICENSE-MIT); content under [CC-BY-SA-4.0](LICENSE-CC-BY-SA-4.0). SPDX: `(MIT AND CC-BY-SA-4.0)`.
 
-Maintained by **Netresearch DTT GmbH** · <https://www.netresearch.de/>
+Copyright (c) 2026 [Lufox Digital GmbH](https://www.lufox.de/)

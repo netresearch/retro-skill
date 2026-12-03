@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# SPDX-FileCopyrightText: Netresearch DTT GmbH
+# SPDX-FileCopyrightText: Lufox Digital GmbH
 """`--since-command`: the pre-pass over one slash-command run only.
 
 Phase 11 (self-check) asks what went wrong in the retro run itself. The rest of
