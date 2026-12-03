@@ -44,6 +44,7 @@ def read(path: Path) -> str:
 def load():
     path = REPO_ROOT / "scripts" / "find-copies.py"
     spec = importlib.util.spec_from_file_location("find_copies", path)
+    assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

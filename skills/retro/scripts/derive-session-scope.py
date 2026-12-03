@@ -66,6 +66,8 @@ def _load_sibling(filename: str):
     """A sibling script, loaded by path: its name is hyphenated like ours."""
     path = Path(__file__).resolve().parent / filename
     spec = importlib.util.spec_from_file_location(path.stem.replace("-", "_"), path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load {path}")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -1172,7 +1174,7 @@ class _Shell:
         """End of the simple command starting at `index`: the next newline,
         `;`, `|` or `&` outside a text and outside a later `$(…)`."""
         own = self.own_text(index)[index:]
-        return index + len(re.match(r"[^\n;|&]*", own).group(0))
+        return index + len(re.split(r"[\n;|&]", own, maxsplit=1)[0])
 
     def without_substitutions(self) -> str:
         """The blanked command with every `$(…)` body blanked too, same length."""
@@ -1336,9 +1338,9 @@ def _curl_options(words: list[str]) -> dict[str, Any]:
     it sends a body, an upload or only reads, the `--url` value and the
     words that are no option and no option's value."""
     seen: dict[str, Any] = {"method": "", "flags": set(), "url": "", "positional": []}
-    words = iter(words)
-    for word in words:
-        value = next(words, "") if word in CURL_VALUE_OPTIONS else ""
+    rest = iter(words)
+    for word in rest:
+        value = next(rest, "") if word in CURL_VALUE_OPTIONS else ""
         if word in ("-X", "--request"):
             seen["method"] = value.upper()
         elif word.startswith("-X"):
@@ -1890,7 +1892,7 @@ def _mcp_write_artefacts(
         kind = "issue" if is_issue else "pull"
         return [
             dict(
-                artefact(GITHUB_HOST, f"{owner}/{repo}", kind, int(number)),
+                artefact(GITHUB_HOST, f"{owner}/{repo}", kind, int(str(number))),
                 origin="acted",
             )
         ]

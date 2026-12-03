@@ -21,6 +21,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 def _load():
     path = REPO_ROOT / "skills" / "retro" / "scripts" / "check-decision-records.py"
     spec = importlib.util.spec_from_file_location("check_decision_records", path)
+    assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

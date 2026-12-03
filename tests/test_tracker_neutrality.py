@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location(
     "neutral_collector", ROOT / "skills/retro/scripts/collect-review-findings.py"
 )
+assert SPEC is not None and SPEC.loader is not None
 crf = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(crf)
 
@@ -628,7 +629,7 @@ class NeutralCliTest(unittest.TestCase):
             contextlib.redirect_stderr(err),
             mock.patch.object(
                 crf.subprocess, "run", side_effect=AssertionError("no network")
-            ) as self.run,
+            ) as self.subprocess_run,
         ):
             code = crf.main(
                 [
@@ -678,7 +679,7 @@ class NeutralCliTest(unittest.TestCase):
         self.assertEqual(output, "")
         self.assertIn("built-in readers", error)
         self.assertIn(CONTEXT, error)
-        self.run.assert_not_called()
+        self.subprocess_run.assert_not_called()
 
     def test_invalid_feedback_is_rejected_before_fetching_an_explicit_pr(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -692,7 +693,7 @@ class NeutralCliTest(unittest.TestCase):
         self.assertIn("version", error)
         # collect() records a failed read as read_failed, so only the call
         # count shows whether the fetch happened before validation.
-        self.run.assert_not_called()
+        self.subprocess_run.assert_not_called()
 
     def test_missing_feedback_file_is_invalid_input(self):
         code, output, _ = self.invoke(["--feedback-file", "/nonexistent/feedback.json"])

@@ -59,7 +59,7 @@ import re
 import shlex
 import sys
 from collections import Counter, defaultdict
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -79,6 +79,8 @@ def _load_sibling(filename: str):
     """A sibling script, loaded by path: its name is hyphenated like ours."""
     path = Path(__file__).resolve().parent / filename
     spec = importlib.util.spec_from_file_location(path.stem.replace("-", "_"), path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load {path}")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -2110,7 +2112,7 @@ def _a11_sed_substitution_flags(script: str) -> str | None:
     handing `;d` back as "flags" let a destructive command inherit an
     exemption written for a version bump. Found in review.
     """
-    rest = script[A11_SED_ADDRESS_RE.match(script).end() :]
+    rest = script[A11_SED_ADDRESS_RE.match(script).end() :]  # ty: ignore[missing-union-attribute]  # every part of the pattern is optional
     if len(rest) < 2 or rest[0] != "s" or rest[1].isalnum() or rest[1].isspace():
         return None
     delim, i, seen = rest[1], 2, 0
@@ -2797,7 +2799,7 @@ def signal_rule_exists_but_violated(
     return out
 
 
-SIGNAL_FUNCS = {
+SIGNAL_FUNCS: dict[str, Callable[..., list[dict]]] = {
     "A1": signal_tool_errors,
     "A2": signal_retry_clusters,
     "A3": signal_verbose_results,

@@ -78,6 +78,8 @@ def _load_masking():
     """mask-secrets.py, loaded by path: its name is hyphenated like ours."""
     path = Path(__file__).resolve().parent / "mask-secrets.py"
     spec = importlib.util.spec_from_file_location("mask_secrets", path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load {path}")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -228,7 +230,9 @@ def _read_finding(
     text = raw.decode("utf-8", errors="replace")
     fm = _parse_frontmatter(text)
     body = text[_frontmatter_end(text) :].strip()
-    metadata = fm.get("metadata") if isinstance(fm.get("metadata"), dict) else {}
+    metadata = fm.get("metadata")
+    if not isinstance(metadata, dict):
+        metadata = {}
     description = str(fm.get("description", ""))
     note_type = str(metadata.get("type") or fm.get("type") or "")
     if note_type in PENDING_STATE_SKIP_TYPES:

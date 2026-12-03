@@ -25,6 +25,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 def _load():
     path = REPO_ROOT / "skills" / "retro" / "scripts" / "check-upstream-sources.py"
     spec = importlib.util.spec_from_file_location("check_upstream_sources", path)
+    assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -149,7 +150,7 @@ class _Redirects(http.server.BaseHTTPRequestHandler):
 
     do_HEAD = do_GET = _answer
 
-    def log_message(self, *args):
+    def log_message(self, format: str, *args: object) -> None:
         pass
 
 

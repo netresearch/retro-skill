@@ -21,6 +21,7 @@ def load_detect_module():
     repo_root = Path(__file__).resolve().parent.parent
     src = repo_root / "skills" / "retro" / "scripts" / "detect-mechanical.py"
     spec = importlib.util.spec_from_file_location("detect_mechanical", src)
+    assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

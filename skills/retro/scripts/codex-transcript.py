@@ -136,6 +136,8 @@ def _load_sibling(filename: str):
     """A sibling script, loaded by path: its name is hyphenated like ours."""
     path = Path(__file__).resolve().parent / filename
     spec = importlib.util.spec_from_file_location(path.stem.replace("-", "_"), path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load {path}")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -875,9 +877,10 @@ def main() -> None:
         parser.exit(2, f"codex-transcript: {error}\n")
     except RecursionError:
         parser.exit(2, "codex-transcript: a line is nested too deeply to parse\n")
-    if hasattr(sys.stdout, "reconfigure"):
+    reconfigure = getattr(sys.stdout, "reconfigure", None)
+    if reconfigure is not None:
         # A lone surrogate in a JSON string cannot be encoded as UTF-8.
-        sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+        reconfigure(encoding="utf-8", errors="backslashreplace")
     for line in lines:
         print(line)
 

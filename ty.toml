@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: Lufox Digital GmbH
+
+# ty settings for `uvx ty check`, which the shared validate.yml runs from the
+# repository root without a virtualenv.
+
+[environment]
+# The Python 3.11+ runtime documented in README.md and .ruff.toml.
+python-version = "3.11"
+# The critical-questions eval fixtures import `validate` from their own src/
+# through sys.path; both copies are identical.
+extra-paths = [
+  "skills/retro/evals/fixtures/critical-questions/wired/src",
+  "skills/retro/evals/fixtures/critical-questions/unwired/src",
+]
+
+[analysis]
+# Script dependencies (PEP 723 headers, lint.yml --with pins) that are not
+# installed where the gate runs.
+allowed-unresolved-imports = [
+  "markdown_it.**",
+  "mdit_py_plugins.**",
+  "tree_sitter",
+  "tree_sitter_bash",
+  "yaml.**",
+]

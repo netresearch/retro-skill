@@ -23,8 +23,8 @@ DETECTOR = ROOT / "skills" / "retro" / "scripts" / "detect-mechanical.py"
 #: headers as Codex wrote them; commands, paths and prose replaced.
 FIXTURES = ROOT / "tests" / "fixtures" / "codex"
 spec = importlib.util.spec_from_file_location("codex_transcript", SCRIPT)
+assert spec is not None and spec.loader is not None
 adapter = importlib.util.module_from_spec(spec)
-assert spec.loader is not None
 spec.loader.exec_module(adapter)
 
 

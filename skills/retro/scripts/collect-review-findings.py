@@ -119,6 +119,8 @@ def _load_scope():
     spec = importlib.util.spec_from_file_location(
         "derive_session_scope", HERE / "derive-session-scope.py"
     )
+    if spec is None or spec.loader is None:
+        raise ImportError("cannot load derive-session-scope.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -131,6 +133,8 @@ def _load_contract():
     spec = importlib.util.spec_from_file_location(
         "feedback_contract", HERE / "feedback-contract.py"
     )
+    if spec is None or spec.loader is None:
+        raise ImportError("cannot load feedback-contract.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -143,6 +147,8 @@ def _load_masking():
     spec = importlib.util.spec_from_file_location(
         "mask_secrets", HERE / "mask-secrets.py"
     )
+    if spec is None or spec.loader is None:
+        raise ImportError("cannot load mask-secrets.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -493,7 +499,7 @@ def _thread(url, entries, meta, commits, out: _Collected, sources) -> None:
     if klass == "self" and not others:
         out.self_count += 1 + len(own)  # the agent talking to itself
         return
-    last = max((parse_time(e[2]) for e in entries if parse_time(e[2])), default=None)
+    last = max((t for e in entries if (t := parse_time(e[2]))), default=None)
     common = {
         **meta,
         "replies": len(replies),
@@ -1003,7 +1009,7 @@ def native_urls_supplied(external: dict[str, dict]) -> list[str]:
     return sorted(
         url
         for url in external["artefacts"]
-        if parse_ref(url)["forge"] in {"github", "gitlab"}
+        if parse_ref(url)["forge"] in {"github", "gitlab"}  # ty: ignore[not-subscriptable]  # the contract canonicalized url, so parse_ref returns a dict
     )
 
 
@@ -1082,7 +1088,7 @@ def _resolved(item: dict[str, Any], references: dict) -> dict[str, Any]:
     if item["forge"] != "unresolved":
         return item
     bound = references.get((item["key"], item["context"]))
-    return dict(parse_ref(bound), origin=item["origin"]) if bound else item
+    return dict(parse_ref(bound), origin=item["origin"]) if bound else item  # ty: ignore[no-matching-overload]  # bound is a canonical URL from the contract, never None
 
 
 def _unread(record: dict[str, Any], status: str, error: str) -> dict[str, Any]:
@@ -1165,7 +1171,7 @@ def collect(
     items: list[dict[str, Any]],
     since: datetime | None,
     run: Runner = default_runner,
-    self_logins: set[str] = frozenset(),
+    self_logins: set[str] | frozenset[str] = frozenset(),
     gitlab_hosts: tuple[str, ...] = (),
     external: dict[str, dict] | None = None,
 ) -> dict[str, Any]:
@@ -1177,7 +1183,7 @@ def collect(
     # Passing a feedback file explicitly adds its evidence to this run. It
     # never causes link-following or a network call; native URLs are refused
     # by native_urls_supplied() before collection starts.
-    queue += [dict(parse_ref(url), origin="provided") for url in supplied]
+    queue += [dict(parse_ref(url), origin="provided") for url in supplied]  # ty: ignore[no-matching-overload]  # the contract canonicalized url, so parse_ref returns a dict
     seen: set[tuple[str, str]] = set()
     artefacts: list[dict[str, Any]] = []
     findings: list[dict[str, Any]] = []
@@ -1251,7 +1257,9 @@ def _thread_query(ids: list[str]) -> list[str]:
 def _thread_answers(ids: list[str], run: Runner) -> dict[str, str | dict]:
     """Each id's pull request URL from one query, or why it is not known."""
     raw = _require_dict(run(_thread_query(ids)), GH_GRAPHQL)
-    data = raw.get("data") if isinstance(raw.get("data"), dict) else {}
+    data = raw.get("data")
+    if not isinstance(data, dict):
+        data = {}
     found: dict[str, str | dict] = {}
     for n, node_id in enumerate(ids):
         node = data.get(f"t{n}")
@@ -1582,12 +1590,14 @@ def _items_from_args(
     skipped: dict[str, Any] = {}
     cutoff = getattr(args, "scan_cutoff", None)
     listed_urls = {i["url"] for i in listed}
-    refs = [parse_ref(ref) for ref in args.ref]
-    for ref, item in zip(args.ref, refs):
+    refs: list[dict[str, Any]] = []
+    for ref in args.ref:
+        item = parse_ref(ref)
         if item is None:
             raise ValueError(
                 f"not an artifact URL or unresolved short reference: {ref}"
             )
+        refs.append(item)
     if args.transcript_file:
         if not args.transcript_file.is_file():
             raise ValueError(f"no such transcript: {args.transcript_file}")

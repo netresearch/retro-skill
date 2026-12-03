@@ -31,6 +31,7 @@ def load_checker():
     """Import check-eval-samples.py despite its hyphenated filename."""
     src = SCRIPTS / "check-eval-samples.py"
     spec = importlib.util.spec_from_file_location("check_eval_samples", src)
+    assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
