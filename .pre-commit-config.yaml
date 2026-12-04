@@ -64,7 +64,7 @@ repos:
     hooks:
       - id: shellcheck
 
-  # Same command the shared validate.yml runs; settings in ty.toml.
+  # The command of the ty gate in the shared validate.yml; settings in ty.toml.
   - repo: local
     hooks:
       - id: ty

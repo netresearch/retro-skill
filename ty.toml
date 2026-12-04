@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MIT
 # SPDX-FileCopyrightText: Lufox Digital GmbH
 
-# ty settings for `uvx ty check`, which the shared validate.yml runs from the
-# repository root without a virtualenv.
+# ty settings for `uvx ty check`, the command of the ty gate in the shared
+# validate.yml: repository root, no virtualenv, no script dependencies.
 
 [environment]
 # The Python 3.11+ runtime documented in README.md and .ruff.toml.

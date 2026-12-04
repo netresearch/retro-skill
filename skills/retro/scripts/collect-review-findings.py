@@ -956,6 +956,14 @@ def parse_ref(ref: str) -> dict[str, Any] | None:
     return {"forge": "external", "kind": "ticket", "url": url, "origin": "named"}
 
 
+def _supplied_ref(url: str) -> dict[str, Any]:
+    """A URL from a feedback file, which the contract canonicalized."""
+    item = parse_ref(url)
+    if item is None:
+        raise ValueError(f"supplied value is no artifact URL: {url}")
+    return item
+
+
 def _require_dict(value: Any, what: str) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise TypeError(f"{what}: expected a JSON object, got {type(value).__name__}")
@@ -1009,7 +1017,7 @@ def native_urls_supplied(external: dict[str, dict]) -> list[str]:
     return sorted(
         url
         for url in external["artefacts"]
-        if parse_ref(url)["forge"] in {"github", "gitlab"}  # ty: ignore[not-subscriptable]  # the contract canonicalized url, so parse_ref returns a dict
+        if _supplied_ref(url)["forge"] in {"github", "gitlab"}
     )
 
 
@@ -1088,7 +1096,7 @@ def _resolved(item: dict[str, Any], references: dict) -> dict[str, Any]:
     if item["forge"] != "unresolved":
         return item
     bound = references.get((item["key"], item["context"]))
-    return dict(parse_ref(bound), origin=item["origin"]) if bound else item  # ty: ignore[no-matching-overload]  # bound is a canonical URL from the contract, never None
+    return dict(_supplied_ref(bound), origin=item["origin"]) if bound else item
 
 
 def _unread(record: dict[str, Any], status: str, error: str) -> dict[str, Any]:
@@ -1183,7 +1191,7 @@ def collect(
     # Passing a feedback file explicitly adds its evidence to this run. It
     # never causes link-following or a network call; native URLs are refused
     # by native_urls_supplied() before collection starts.
-    queue += [dict(parse_ref(url), origin="provided") for url in supplied]  # ty: ignore[no-matching-overload]  # the contract canonicalized url, so parse_ref returns a dict
+    queue += [dict(_supplied_ref(url), origin="provided") for url in supplied]
     seen: set[tuple[str, str]] = set()
     artefacts: list[dict[str, Any]] = []
     findings: list[dict[str, Any]] = []

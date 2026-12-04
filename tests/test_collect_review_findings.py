@@ -2467,6 +2467,22 @@ class ArtifactTabTest(unittest.TestCase):
         external = {"artefacts": {tab: {}}}
         self.assertEqual(crf.native_urls_supplied(external), [tab])
 
+    def test_a_supplied_value_that_is_no_artifact_url_is_named(self):
+        # feedback-contract canonicalizes every artifact URL and binding; one
+        # that is no URL is the caller's error, reported as such.
+        external = {"artefacts": {"not a url": {}}, "references": {}}
+        unresolved = {"forge": "unresolved", "key": "K", "context": "C"}
+        calls = {
+            "native_urls_supplied": lambda: crf.native_urls_supplied(external),
+            "collect": lambda: crf.collect([], None, external=external),
+            "_resolved": lambda: crf._resolved(
+                dict(unresolved, origin="named"), {("K", "C"): "not a url"}
+            ),
+        }
+        for name, call in calls.items():
+            with self.subTest(name), self.assertRaisesRegex(ValueError, "not a url"):
+                call()
+
 
 class PrListTest(unittest.TestCase):
     """--pr-list: PRs a script opened, which the transcript never shows."""
