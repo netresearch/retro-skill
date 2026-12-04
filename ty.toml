@@ -10,6 +10,8 @@ python-version = "3.11"
 # The critical-questions eval fixtures import `validate` from their own src/
 # through sys.path; both copies are identical.
 extra-paths = [
+  # sibling_loader.py, which the scripts import from their own directory.
+  "skills/retro/scripts",
   "skills/retro/evals/fixtures/critical-questions/wired/src",
   "skills/retro/evals/fixtures/critical-questions/unwired/src",
 ]

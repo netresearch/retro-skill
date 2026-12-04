@@ -48,7 +48,6 @@ from __future__ import annotations
 
 import argparse
 import functools
-import importlib.util
 import itertools
 import json
 import os
@@ -61,16 +60,14 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote as unquote_url
 
+# The tests load this script by path, so its directory is not on sys.path there.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sibling_loader import load_sibling
+
 
 def _load_sibling(filename: str):
     """A sibling script, loaded by path: its name is hyphenated like ours."""
-    path = Path(__file__).resolve().parent / filename
-    spec = importlib.util.spec_from_file_location(path.stem.replace("-", "_"), path)
-    if spec is None or spec.loader is None:
-        raise ImportError(f"cannot load {path}")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return load_sibling(__file__, filename)
 
 
 _masking = _load_sibling("mask-secrets.py")
