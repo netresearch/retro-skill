@@ -298,12 +298,12 @@ class MaterializePrTest(unittest.TestCase):
         self.last_stderr = result.stderr
         return worktree, body, calls
 
-    def test_hooks_of_a_netresearch_origin_run_without_the_opt_in(self):
+    def test_hooks_of_a_lufox_digital_origin_run_without_the_opt_in(self):
         urls = (
-            "https://github.com/netresearch/demo.git",
-            "https://github.com/netresearch/demo/",
-            "git@github.com:netresearch/demo.git",
-            "ssh://git@github.com/netresearch/demo.git",
+            "https://github.com/lufox-digital/demo.git",
+            "https://github.com/lufox-digital/demo/",
+            "git@github.com:lufox-digital/demo.git",
+            "ssh://git@github.com/lufox-digital/demo.git",
         )
         for k, url in enumerate(urls):
             with self.subTest(url=url):
@@ -320,6 +320,7 @@ class MaterializePrTest(unittest.TestCase):
             "git@github-work:netresearch/demo.git",
             "https://github.com/someone/netresearch.git",
             "https://github.com/netresearch/demo/extra",
+            "https://github.com/netresearch/demo.git",  # the old organisation name now belongs to someone else
         )
         for k, url in enumerate(urls):
             with self.subTest(url=url):

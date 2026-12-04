@@ -6,12 +6,12 @@
 # These owners will be requested for review when someone opens a pull request.
 # See https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
 
-* @netresearch/coding-ai-team
+* @lufox-digital/coding-ai-team
 
 # Skill content and friction catalog — review for accuracy
-/skills/retro/        @netresearch/coding-ai-team
-/references/          @netresearch/coding-ai-team
+/skills/retro/        @lufox-digital/coding-ai-team
+/references/          @lufox-digital/coding-ai-team
 
 # Build infrastructure
-/.github/workflows/   @netresearch/coding-ai-team
-/scripts/             @netresearch/coding-ai-team
+/.github/workflows/   @lufox-digital/coding-ai-team
+/scripts/             @lufox-digital/coding-ai-team
