@@ -145,7 +145,7 @@ Examples:
   when superseded (D12).
   - Types: `feat`, `fix`, `docs`, `refactor`, `chore`
 - **DCO sign-off (required).** Commit with `git commit -s` so a `Signed-off-by:`
-  trailer matching the commit author is added. Netresearch skill repos enforce
+  trailer matching the commit author is added. Lufox skill repos enforce
   the DCO check — **without sign-off the PR is BLOCKED even when every other
   check is green** (this is the single most common reason retro-created PRs
   stall). Before pushing, verify:
@@ -260,7 +260,7 @@ GitHub:
 gh pr create --draft --title "<title>" --body "<body>"
 ```
 
-GitLab (Netresearch internal):
+GitLab (Lufox internal):
 ```bash
 glab mr create --draft --title "<title>" --description "<body>"
 ```
@@ -317,7 +317,7 @@ without the script, and say so in the Phase-10 report.
 
 The Symptom/Cause/Required behavior/Verification fields follow the canonical
 failure-pattern schema defined in `skill-repo-skill`'s
-[skills/skill-repo/references/materialization-contract.md](https://github.com/netresearch/skill-repo-skill/blob/main/skills/skill-repo/references/materialization-contract.md) — do not redefine the schema here.
+[skills/skill-repo/references/materialization-contract.md](https://github.com/lufox-digital/skill-repo-skill/blob/main/skills/skill-repo/references/materialization-contract.md) — do not redefine the schema here.
 
 ## Private-repository scope
 
@@ -424,7 +424,7 @@ For `new-skill` destination:
 
 1. Resolve the name (kebab-case) from the agreed scope
 2. Resolve the target org; ask if the mandate leaves ownership unresolved
-3. Invoke `skill-repo-skill` scaffolding (see its [skills/skill-repo/references/materialization-contract.md](https://github.com/netresearch/skill-repo-skill/blob/main/skills/skill-repo/references/materialization-contract.md))
+3. Invoke `skill-repo-skill` scaffolding (see its [skills/skill-repo/references/materialization-contract.md](https://github.com/lufox-digital/skill-repo-skill/blob/main/skills/skill-repo/references/materialization-contract.md))
 4. Initial commit includes:
    - Standard scaffolding (plugin.json, composer.json, licenses, README, AGENTS.md)
    - One reference doc covering the friction pattern
@@ -463,7 +463,7 @@ action.
 
 - `references/skill-discovery.md` — How targets are identified
 - `references/destination-taxonomy.md` — Materialization formats per destination
-- [skill-repo-skill/skills/skill-repo/references/materialization-contract.md](https://github.com/netresearch/skill-repo-skill/blob/main/skills/skill-repo/references/materialization-contract.md) — Canonical failure-pattern schema
+- [skill-repo-skill/skills/skill-repo/references/materialization-contract.md](https://github.com/lufox-digital/skill-repo-skill/blob/main/skills/skill-repo/references/materialization-contract.md) — Canonical failure-pattern schema
 - Signing and merging: keep commit signing (Commit conventions above); retro never merges (SKILL.md, "Never: auto-merge")
 
 ## Bulk / outward materializations: deterministic text, byte verification
