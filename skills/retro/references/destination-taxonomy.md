@@ -110,7 +110,7 @@ linked document keeps its anchors unchecked, so anchored rules belong in an
 
 Branch: `feat/retro-<slug>`
 Commit: Conventional Commits format; no harness-invented attribution, and the disclosure trailer the user's rules prescribe
-PR body: references the friction, describes the change, opens `## Came from` with the provenance line naming netresearch/retro-skill (template in `references/patch-workflow.md`)
+PR body: references the friction, describes the change, opens `## Came from` with the provenance line naming lufox-digital/retro-skill (template in `references/patch-workflow.md`)
 
 See `references/patch-workflow.md` for the full workflow including workspace
 selection, signing and authorization scope.

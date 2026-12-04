@@ -23,8 +23,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = REPO_ROOT / "skills" / "retro" / "scripts" / "materialize-pr.sh"
 # The provenance line `finish` requires (patch-workflow.md, PR body template).
 PROVENANCE = (
-    "Opened by a [netresearch/retro-skill]"
-    "(https://github.com/netresearch/retro-skill) `/retro` run\n"
+    "Opened by a [lufox-digital/retro-skill]"
+    "(https://github.com/lufox-digital/retro-skill) `/retro` run\n"
 )
 BODY = "## Summary\n\nx\n\n## Came from\n\n" + PROVENANCE
 
@@ -371,13 +371,19 @@ class MaterializePrTest(unittest.TestCase):
         (self.tmp / "bare.md").write_text("body without the line\n", encoding="utf-8")
         # Naming the repo in passing (an issue link) is not the provenance line.
         (self.tmp / "mention.md").write_text(
-            "see https://github.com/netresearch/retro-skill/issues/92\n",
+            "see https://github.com/lufox-digital/retro-skill/issues/92\n",
             encoding="utf-8",
         )
         # The line itself, but quoted in another section: `## Came from` opens
         # with something else.
         (self.tmp / "elsewhere.md").write_text(
             "## Summary\n\n" + PROVENANCE + "\n## Came from\n\nFinding: B3\n",
+            encoding="utf-8",
+        )
+        # The organisation's former name: the provenance names only the
+        # current owner, so a line naming the old one is refused.
+        (self.tmp / "old-org.md").write_text(
+            BODY.replace("lufox-digital/retro-skill", "netresearch/retro-skill"),
             encoding="utf-8",
         )
         cases = [
@@ -387,6 +393,7 @@ class MaterializePrTest(unittest.TestCase):
             (("finish", str(self.tmp), "t", "bare.md", "a.txt"), 2, "provenance"),
             (("finish", str(self.tmp), "t", "mention.md", "a.txt"), 2, "provenance"),
             (("finish", str(self.tmp), "t", "elsewhere.md", "a.txt"), 2, "provenance"),
+            (("finish", str(self.tmp), "t", "old-org.md", "a.txt"), 2, "provenance"),
             (("start",), 1, "repo-dir"),
             (("start", str(self.tmp / "no-such-repo"), "feat/x"), 128, "fatal"),
         ]

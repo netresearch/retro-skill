@@ -282,7 +282,7 @@ that action's scope rather than inferring it from permission to edit.
 
 ## Came from
 
-Opened by a [netresearch/retro-skill](https://github.com/netresearch/retro-skill) `/retro` run on <date>, session <session-id>
+Opened by a [lufox-digital/retro-skill](https://github.com/lufox-digital/retro-skill) `/retro` run on <date>, session <session-id>
 Finding: <friction signal id> — <one-line description>
 Learning-Id: <retro-YYYYMMDD-slug>
 
@@ -308,7 +308,7 @@ does not know what `/retro` is; the line names the tool that caused the change
 and links where it is documented. `materialize-pr.sh finish` refuses a body
 file whose first non-empty line under `## Came from` does not start with the
 linked prefix (`Opened by a
-[netresearch/retro-skill](https://github.com/netresearch/retro-skill)`); the
+[lufox-digital/retro-skill](https://github.com/lufox-digital/retro-skill)`); the
 prefix anywhere else, or an issue link to the repo, does not count. It is not
 the AI-disclosure footer — that one follows the user's rules and stays a
 separate line. Where the target
