@@ -100,7 +100,7 @@ finish)
     repo_slug=$(printf '%s\n' "$origin_url" | sed -E 's#/+$##; s#\.git$##; s#^.*[:/]([^/:]+/[^/:]+)$#\1#')
     # Trusted only with the host checked too: a path ending in netresearch/x
     # on another host, or an SSH alias that may point anywhere, needs the opt-in.
-    trusted='^(https://github\.com/|ssh://git@github\.com/|git@github\.com:)(netresearch|lufox-digital)/[A-Za-z0-9._-]+/?$'
+    trusted='^(https://github\.com/|ssh://git@github\.com/|git@github\.com:)lufox-digital/[A-Za-z0-9._-]+/?$'
     run_hooks=${MATERIALIZE_PR_HOOKS:-}
     if [[ -z "$run_hooks" ]]; then
         if [[ "$origin_url" =~ $trusted ]]; then run_hooks=1; else run_hooks=0; fi
