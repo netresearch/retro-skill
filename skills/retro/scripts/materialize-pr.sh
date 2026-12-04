@@ -26,7 +26,7 @@
 #       `samples` (check-eval-samples.py). Then stages ONLY the named files
 #       (never -A). When the worktree has a .pre-commit-config.yaml, runs the
 #       target repository's pre-commit hooks on those files - by itself
-#       only for a github.com/netresearch/* origin, elsewhere (an SSH host
+#       only for a github.com/lufox-digital/* origin, elsewhere (an SSH host
 #       alias included) with MATERIALIZE_PR_HOOKS=1
 #       (MATERIALIZE_PR_HOOKS=0 turns it off) - (pre-commit, or
 #       `uv tool run pre-commit` when it is not installed) and keeps what
@@ -78,8 +78,8 @@ finish)
     # CR is stripped first: awk counts a lone `\r` as a field, so a body
     # written with CRLF line ends would read its blank line as the first one.
     provenance=$(awk '{sub(/\r$/, "")} /^## Came from[[:space:]]*$/ {f = 1; next} f && NF {print; exit}' "$body")
-    [[ "$provenance" == 'Opened by a [netresearch/retro-skill](https://github.com/netresearch/retro-skill)'* ]] \
-        || die "body file lacks the provenance line naming netresearch/retro-skill as the first line under '## Came from' (patch-workflow.md, PR body template)"
+    [[ "$provenance" == 'Opened by a [lufox-digital/retro-skill](https://github.com/lufox-digital/retro-skill)'* ]] \
+        || die "body file lacks the provenance line naming lufox-digital/retro-skill as the first line under '## Came from' (patch-workflow.md, PR body template)"
     branch=$(git -C "$wt" rev-parse --abbrev-ref HEAD)
     # An eval retro adds or tightens must carry samples, or the fleet's eval
     # gate has nothing to grade it against (retro-skill#92). Runs before any

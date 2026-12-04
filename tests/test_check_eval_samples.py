@@ -274,8 +274,8 @@ class CheckEvalSamplesTest(unittest.TestCase):
         body = repo / "body.md"
         # Carries the provenance line, or finish refuses before the eval check.
         body.write_text(
-            "## Came from\n\nOpened by a [netresearch/retro-skill]"
-            "(https://github.com/netresearch/retro-skill) `/retro` run\n",
+            "## Came from\n\nOpened by a [lufox-digital/retro-skill]"
+            "(https://github.com/lufox-digital/retro-skill) `/retro` run\n",
             encoding="utf-8",
         )
         return subprocess.run(
