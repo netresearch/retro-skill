@@ -82,6 +82,7 @@ from pathlib import Path
 from urllib.parse import unquote
 
 import yaml
+import yaml.constructor
 from markdown_it import MarkdownIt
 from markdown_it.token import Token
 from mdit_py_plugins.front_matter import front_matter_plugin

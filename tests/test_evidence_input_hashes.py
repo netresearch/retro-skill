@@ -29,6 +29,7 @@ import tempfile
 import unittest
 import unittest.mock
 from collections import Counter
+from collections.abc import Mapping
 from pathlib import Path
 
 from git_env import clean_git_env
@@ -96,7 +97,7 @@ def input_hashes(node) -> list[tuple[str, str]]:
     return found
 
 
-def unresolved(records: dict[str, object], known: set[str]) -> Counter:
+def unresolved(records: Mapping[str, object], known: set[str]) -> Counter:
     """Unresolved values per (record, key), with resolved keys counted as 0."""
     counts: Counter = Counter()
     for path, data in records.items():

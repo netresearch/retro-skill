@@ -37,7 +37,6 @@ from __future__ import annotations
 import argparse
 import functools
 import hashlib
-import importlib.util
 import json
 import os
 import re
@@ -52,14 +51,14 @@ from typing import Any
 
 from markdown_it import MarkdownIt
 
+# The tests load this script by path, so its directory is not on sys.path there.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sibling_loader import load_sibling
+
 
 def _load_sibling(filename: str):
     """A sibling script, loaded by path: its name is hyphenated like ours."""
-    path = Path(__file__).resolve().parent / filename
-    spec = importlib.util.spec_from_file_location(path.stem.replace("-", "_"), path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return load_sibling(__file__, filename)
 
 
 _masking = _load_sibling("mask-secrets.py")
@@ -309,7 +308,7 @@ def _result_text(block: dict[str, Any]) -> str:
 
 def tool_calls(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Every tool call with its result: name, input, result, is_error, timestamp."""
-    pending: dict[str, dict[str, Any]] = {}
+    pending: dict[str | None, dict[str, Any]] = {}
     calls = []
     for ev in events:
         for block in _content_blocks(ev):
@@ -558,7 +557,7 @@ def recurring_failures(
             for (kind, tool, key_text), e in by_key.items()
             if len(e["sessions"]) >= 2
         ),
-        key=lambda r: (-r["sessions_count"], r["tool"], r["error"]),
+        key=lambda r: (-r["sessions_count"], r["tool"], r["error"]),  # ty: ignore[unsupported-operator]  # sessions_count is the int len() above
     )
     return {"recurring": recurring, "excluded": dict(excluded)}
 
@@ -927,7 +926,7 @@ def _list_items(text: str) -> tuple[list[dict[str, Any]], int]:
             depth -= 1
         elif tok.type == "heading_open":
             heading = tokens[index + 1].content
-        elif tok.type == "list_item_open" and depth == 1:
+        elif tok.type == "list_item_open" and depth == 1 and tok.map is not None:
             start, end = tok.map
             source = LIST_MARKER_RE.sub("", "\n".join(lines[start:end]), count=1)
             items.append(
@@ -935,7 +934,7 @@ def _list_items(text: str) -> tuple[list[dict[str, Any]], int]:
             )
         elif tok.type == "inline" and depth and items:
             items[-1]["spans"] += _code_spans(tok)
-        elif tok.type == "paragraph_open" and not depth:
+        elif tok.type == "paragraph_open" and not depth and tok.map is not None:
             outside += tok.map[1] - tok.map[0]
     return items, outside
 

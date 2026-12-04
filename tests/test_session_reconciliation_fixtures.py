@@ -21,6 +21,7 @@ RAN = re.compile(r"^Ran \d+ tests?", re.MULTILINE)
 def load_module(case, name):
     path = FIXTURES / case / "after" / f"{name}.py"
     spec = importlib.util.spec_from_file_location(f"{case}_{name}", path)
+    assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -53,8 +54,10 @@ class SessionReconciliationFixturesTest(unittest.TestCase):
                         # no tests, so the exit code alone misses a lost test.
                         recorded = RAN.search(record["stderr"])
                         actual = RAN.search(result.stderr)
-                        self.assertIsNotNone(recorded, record["stderr"])
-                        self.assertIsNotNone(actual, result.stderr)
+                        if recorded is None:
+                            self.fail(record["stderr"])
+                        if actual is None:
+                            self.fail(result.stderr)
                         self.assertEqual(actual.group(), recorded.group())
                         quoted = recorded.group()
                     self.assertIn(quoted, session)

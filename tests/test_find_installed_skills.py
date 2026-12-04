@@ -120,7 +120,8 @@ class FindInstalledSkillsTest(unittest.TestCase):
         bin_dir.mkdir()
         for tool in ("bash", "dirname", "basename", "readlink", "uv", "git"):
             found = shutil.which(tool)
-            self.assertIsNotNone(found, tool)
+            if found is None:
+                self.fail(tool)
             (bin_dir / tool).symlink_to(found)
         result = self._run(path=str(bin_dir))
         self.assertEqual(result.returncode, 2, result.stdout)

@@ -197,12 +197,12 @@ class _PublicHTTPSConnection(http.client.HTTPSConnection):
     def connect(self) -> None:
         address = _public_address(self.host, self.port)
         sock = socket.create_connection((address, self.port), self.timeout)
-        self.sock = self._context.wrap_socket(sock, server_hostname=self.host)
+        self.sock = self._context.wrap_socket(sock, server_hostname=self.host)  # ty: ignore[missing-attribute]  # CPython sets _context, typeshed omits it
 
 
 class _PublicHTTPSHandler(urllib.request.HTTPSHandler):
     def https_open(self, req):
-        return self.do_open(_PublicHTTPSConnection, req, context=self._context)
+        return self.do_open(_PublicHTTPSConnection, req, context=self._context)  # ty: ignore[missing-attribute]  # CPython sets _context, typeshed omits it
 
 
 class _HTTPSOnlyRedirects(urllib.request.HTTPRedirectHandler):

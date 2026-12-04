@@ -30,6 +30,7 @@ SCRIPT = (
 
 def _load():
     spec = importlib.util.spec_from_file_location("detect_mechanical_review", SCRIPT)
+    assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

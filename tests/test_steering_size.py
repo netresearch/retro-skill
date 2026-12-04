@@ -19,6 +19,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 def _load():
     path = REPO_ROOT / "skills" / "retro" / "scripts" / "steering-size.py"
     spec = importlib.util.spec_from_file_location("steering_size", path)
+    assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

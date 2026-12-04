@@ -150,7 +150,7 @@ def _validate_scenario(path: Path, seen_ids: dict[str, str]) -> list[str]:
     errors = [
         f"{path.name}: missing/empty scalar '{key}'"
         for key in REQUIRED_SCALARS
-        if not isinstance(fm.get(key), str) or not fm[key].strip()
+        if not isinstance(value := fm.get(key), str) or not value.strip()
     ]
     errors += [
         f"{path.name}: '{key}' must be a non-empty list with no blank items"

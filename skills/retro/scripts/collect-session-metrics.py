@@ -117,14 +117,14 @@ def _usage(rows: list[dict[str, Any]]) -> dict[str, Any]:
             "cached_input_tokens": "cache_read_input_tokens",
             "cache_write_input_tokens": "cache_creation_input_tokens",
         }
-        counts = dict.fromkeys(COUNTS)
+        counts: dict[str, int | None] = dict.fromkeys(COUNTS)
         for target, source in mapping.items():
             values = [_count(message.get(source)) for message in messages.values()]
-            counts[target] = sum(values) if all(v is not None for v in values) else None
+            known = [v for v in values if v is not None]
+            counts[target] = sum(known) if len(known) == len(values) else None
         parts = [counts[key] for key in mapping]
-        counts["total_tokens"] = (
-            sum(parts) if all(v is not None for v in parts) else None
-        )
+        known = [v for v in parts if v is not None]
+        counts["total_tokens"] = sum(known) if len(known) == len(parts) else None
         if all(value is None for value in counts.values()):
             return _unknown("no supported values in message usage")
         return {
@@ -174,7 +174,9 @@ def _embedded_summary(value: Any) -> dict[str, Any]:
         ):
             invalid()
     start, end = (_time(timing[field]) for field in ("observed_start", "observed_end"))
-    if (start is None) != (end is None) or (start is not None and end < start):
+    if (start is None) != (end is None) or (
+        start is not None and end is not None and end < start
+    ):
         invalid()
     for field in (
         "observed_span_seconds",
@@ -236,7 +238,9 @@ def collect(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "timing": {
             "observed_start": start.isoformat() if start else None,
             "observed_end": end.isoformat() if end else None,
-            "observed_span_seconds": (end - start).total_seconds() if start else None,
+            "observed_span_seconds": (
+                (end - start).total_seconds() if start and end else None
+            ),
             "active_seconds": None,
             "human_wait_seconds": None,
             "time_to_accepted_result_seconds": None,

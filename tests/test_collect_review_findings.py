@@ -23,6 +23,7 @@ import tempfile
 import time
 import typing
 import unittest
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from unittest import mock
@@ -36,6 +37,7 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures" / "review-findings"
 
 def _load(name: str, file: str):
     spec = importlib.util.spec_from_file_location(name, SCRIPTS / file)
+    assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -54,7 +56,7 @@ def _fixture(name: str) -> dict:
     return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
 
 
-def _transcript(pairs: list[tuple[dict, str]], texts: list[str] = ()) -> Path:
+def _transcript(pairs: list[tuple[dict, str]], texts: Sequence[str] = ()) -> Path:
     """A JSONL transcript: one tool_use + tool_result per (input, result) pair."""
     lines = [{"timestamp": "2026-09-20T09:36:50.553Z", "message": {"content": "start"}}]
     for i, (payload, result) in enumerate(pairs):
@@ -2465,6 +2467,22 @@ class ArtifactTabTest(unittest.TestCase):
         external = {"artefacts": {tab: {}}}
         self.assertEqual(crf.native_urls_supplied(external), [tab])
 
+    def test_a_supplied_value_that_is_no_artifact_url_is_named(self):
+        # feedback-contract canonicalizes every artifact URL and binding; one
+        # that is no URL is the caller's error, reported as such.
+        external = {"artefacts": {"not a url": {}}, "references": {}}
+        unresolved = {"forge": "unresolved", "key": "K", "context": "C"}
+        calls = {
+            "native_urls_supplied": lambda: crf.native_urls_supplied(external),
+            "collect": lambda: crf.collect([], None, external=external),
+            "_resolved": lambda: crf._resolved(
+                dict(unresolved, origin="named"), {("K", "C"): "not a url"}
+            ),
+        }
+        for name, call in calls.items():
+            with self.subTest(name), self.assertRaisesRegex(ValueError, "not a url"):
+                call()
+
 
 class PrListTest(unittest.TestCase):
     """--pr-list: PRs a script opened, which the transcript never shows."""
@@ -3163,6 +3181,7 @@ class SubagentTranscriptTest(unittest.TestCase):
 
     def test_a_pr_a_subagent_created_is_read_and_its_transcript_named(self):
         main, sub = self._session()
+        assert sub is not None
         result = json.loads(self._main(main))
         origins = {a["url"]: a["origin"] for a in result["artefacts"]}
         self.assertEqual(origins, {self.PR: "created"})
@@ -3242,6 +3261,7 @@ class SubagentTranscriptTest(unittest.TestCase):
         # The Workflow tool keeps its agents at
         # subagents/workflows/wf_<id>/agent-<id>.jsonl beside a journal.jsonl.
         main, sub = self._session()
+        assert sub is not None
         run = sub.parent / "workflows" / "wf_1"
         run.mkdir(parents=True)
         (run / "journal.jsonl").write_text(sub.read_text(encoding="utf-8"))
@@ -3252,6 +3272,7 @@ class SubagentTranscriptTest(unittest.TestCase):
 
     def test_a_symlinked_transcript_finds_the_real_subagents(self):
         main, sub = self._session()
+        assert sub is not None
         link = Path(TMP.name) / f"link{next(_COUNTER)}.jsonl"
         link.symlink_to(main)
         result = json.loads(self._main(link))
@@ -3261,6 +3282,7 @@ class SubagentTranscriptTest(unittest.TestCase):
         # CodeRabbit on #185: a symlink to another session's transcript would
         # file that session's writes under this one.
         main, sub = self._session()
+        assert sub is not None
         other = _transcript([({"command": "gh pr edit 3 -R o/r --add-label x"}, "")])
         (sub.parent / "agent-z.jsonl").symlink_to(other)
         result = json.loads(self._main(main))
@@ -3268,6 +3290,7 @@ class SubagentTranscriptTest(unittest.TestCase):
 
     def test_an_uppercase_session_id_has_subagents(self):
         main, sub = self._session()
+        assert sub is not None
         upper = main.with_name(main.name.upper().replace(".JSONL", ".jsonl"))
         main.rename(upper)
         main.with_suffix("").rename(upper.with_suffix(""))

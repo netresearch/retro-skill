@@ -97,7 +97,6 @@ No input file is modified.
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import json
 import os
 import re
@@ -132,13 +131,14 @@ SHELLS = {"bash", "sh", "zsh", "dash", "ksh", "fish", "pwsh", "powershell"}
 SHELL_FLAGS = {"-c", "-lc", "-ic", "-lic", "-Command"}
 
 
+# The tests load this script by path, so its directory is not on sys.path there.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sibling_loader import load_sibling
+
+
 def _load_sibling(filename: str):
     """A sibling script, loaded by path: its name is hyphenated like ours."""
-    path = Path(__file__).resolve().parent / filename
-    spec = importlib.util.spec_from_file_location(path.stem.replace("-", "_"), path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return load_sibling(__file__, filename)
 
 
 #: The patch-header parser and result shape of the opencode adapter: Codex's
@@ -875,9 +875,10 @@ def main() -> None:
         parser.exit(2, f"codex-transcript: {error}\n")
     except RecursionError:
         parser.exit(2, "codex-transcript: a line is nested too deeply to parse\n")
-    if hasattr(sys.stdout, "reconfigure"):
+    reconfigure = getattr(sys.stdout, "reconfigure", None)
+    if reconfigure is not None:
         # A lone surrogate in a JSON string cannot be encoded as UTF-8.
-        sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+        reconfigure(encoding="utf-8", errors="backslashreplace")
     for line in lines:
         print(line)
 

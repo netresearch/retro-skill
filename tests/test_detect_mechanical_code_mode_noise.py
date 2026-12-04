@@ -8,6 +8,7 @@ import importlib.util
 import sys
 import unittest
 from pathlib import Path
+from typing import Any
 
 SCRIPT = (
     Path(__file__).resolve().parent.parent
@@ -17,6 +18,7 @@ SCRIPT = (
     / "detect-mechanical.py"
 )
 _spec = importlib.util.spec_from_file_location("detect_code_mode_noise", SCRIPT)
+assert _spec is not None and _spec.loader is not None
 detect = importlib.util.module_from_spec(_spec)
 sys.modules[_spec.name] = detect
 _spec.loader.exec_module(detect)
@@ -30,13 +32,13 @@ DENIED = (
 
 
 def pair(tool_id, name, inp, result, is_error=False, virtual=False):
-    use = {
+    use: dict[str, Any] = {
         "type": "assistant",
         "message": {
             "content": [{"type": "tool_use", "id": tool_id, "name": name, "input": inp}]
         },
     }
-    res = {
+    res: dict[str, Any] = {
         "type": "user",
         "message": {
             "content": [

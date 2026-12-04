@@ -21,6 +21,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from collections.abc import Sequence
 from pathlib import Path
 
 
@@ -29,6 +30,7 @@ def _load(name: str, filename: str):
     repo_root = Path(__file__).resolve().parent.parent
     src = repo_root / "skills" / "retro" / "scripts" / filename
     spec = importlib.util.spec_from_file_location(name, src)
+    assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -867,7 +869,9 @@ class OpencodeV2TranscriptTest(unittest.TestCase):
         patched = [u[2]["file_paths"] for u in uses if u[1] == "Patch"]
         self.assertEqual(patched, [["app.py"], ["/new/app.py"]])
 
-    def _session(self, session_id: str, steps: list, **fixture) -> None:
+    def _session(
+        self, session_id: str, steps: Sequence[tuple[str, ...]], **fixture
+    ) -> None:
         """A V2 session of `("patch", file)` calls and `("move", old, new)` rows.
 
         `("gone",)` uses up a `seq` without a row, as a revert leaves it.

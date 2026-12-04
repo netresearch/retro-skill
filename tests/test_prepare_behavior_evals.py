@@ -22,6 +22,7 @@ SCRIPT = (
     / "skills/retro/scripts/prepare-behavior-evals.py"
 )
 spec = importlib.util.spec_from_file_location("prepare_behavior_evals", SCRIPT)
+assert spec is not None and spec.loader is not None
 adapter = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(adapter)
 

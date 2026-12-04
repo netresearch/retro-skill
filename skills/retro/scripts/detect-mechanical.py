@@ -52,14 +52,13 @@ from __future__ import annotations
 import argparse
 import functools
 import html
-import importlib.util
 import itertools
 import json
 import re
 import shlex
 import sys
 from collections import Counter, defaultdict
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -75,13 +74,14 @@ except ImportError:  # pragma: no cover - depends on how the script is started
     )
 
 
+# The tests load this script by path, so its directory is not on sys.path there.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sibling_loader import load_sibling
+
+
 def _load_sibling(filename: str):
     """A sibling script, loaded by path: its name is hyphenated like ours."""
-    path = Path(__file__).resolve().parent / filename
-    spec = importlib.util.spec_from_file_location(path.stem.replace("-", "_"), path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return load_sibling(__file__, filename)
 
 
 _masking = _load_sibling("mask-secrets.py")
@@ -2110,7 +2110,7 @@ def _a11_sed_substitution_flags(script: str) -> str | None:
     handing `;d` back as "flags" let a destructive command inherit an
     exemption written for a version bump. Found in review.
     """
-    rest = script[A11_SED_ADDRESS_RE.match(script).end() :]
+    rest = script[A11_SED_ADDRESS_RE.match(script).end() :]  # ty: ignore[missing-union-attribute]  # every part of the pattern is optional
     if len(rest) < 2 or rest[0] != "s" or rest[1].isalnum() or rest[1].isspace():
         return None
     delim, i, seen = rest[1], 2, 0
@@ -2797,7 +2797,7 @@ def signal_rule_exists_but_violated(
     return out
 
 
-SIGNAL_FUNCS = {
+SIGNAL_FUNCS: dict[str, Callable[..., list[dict]]] = {
     "A1": signal_tool_errors,
     "A2": signal_retry_clusters,
     "A3": signal_verbose_results,

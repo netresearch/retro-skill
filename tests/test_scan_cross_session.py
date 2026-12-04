@@ -26,6 +26,7 @@ SCRIPT = REPO_ROOT / "skills" / "retro" / "scripts" / "scan-cross-session.py"
 
 def _load():
     spec = importlib.util.spec_from_file_location("scan_cross_session", SCRIPT)
+    assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -715,6 +716,7 @@ class CorrectionSummaryTest(TempDirCase):
         spec = importlib.util.spec_from_file_location(
             "detect_mechanical", SCRIPT.parent / "detect-mechanical.py"
         )
+        assert spec is not None and spec.loader is not None
         detector = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(detector)
         self.assertEqual(scs.SYNTHETIC_USER_MARKERS, detector._SYNTHETIC_USER_MARKERS)
