@@ -80,7 +80,7 @@ SOURCE_RE = re.compile(r"^\s*source:\s*(.*)$")
 ID_RE = re.compile(r"^\s*-\s+id:\s*[\"']?([A-Za-z0-9_-]+)")
 
 USER_AGENT = (
-    "retro-skill-upstream-check/1.0 (+https://github.com/netresearch/retro-skill)"
+    "retro-skill-upstream-check/1.0 (+https://github.com/lufox-digital/retro-skill)"
 )
 # One line of context on each side: the label and its link are frequently
 # split across a wrapped line ("[Foo](url)\n`[upstream]`").

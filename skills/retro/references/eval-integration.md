@@ -164,7 +164,7 @@ already had. Do not infer hindsight merely because the later verdict changes.
 ## Reuse the shared text runner
 
 Use
-[`skill-repo-skill/scripts/run-ab-evals.sh`](https://github.com/netresearch/skill-repo-skill/blob/72f4464a7406a0ed74314bdc81aedaac06e87a76/scripts/run-ab-evals.sh)
+[`skill-repo-skill/scripts/run-ab-evals.sh`](https://github.com/lufox-digital/skill-repo-skill/blob/72f4464a7406a0ed74314bdc81aedaac06e87a76/scripts/run-ab-evals.sh)
 for classification and response comparisons. At that verified revision it
 serves no tools or MCP, fixes executor/judge aliases to `sonnet`/`haiku`, and
 writes into its checkout's `scripts/ab-results`. The adapter's `--model` records
