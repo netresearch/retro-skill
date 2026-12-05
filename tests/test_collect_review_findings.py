@@ -1747,7 +1747,6 @@ class NinthRoundTest(unittest.TestCase):
             "cat > x.sh <<'EOF'\ngh pr merge 5 -R o/r --merge\nEOF\nchmod +x x.sh && ./x.sh",
             "cat <<'EOF' > /tmp/x.sh\ngh pr merge 5 -R o/r --merge\nEOF\nbash /tmp/x.sh",
             "tee x.sh <<'EOF' >/dev/null\ngh pr merge 5 -R o/r --merge\nEOF\nsh x.sh",
-            "bash -c 'gh api -X PATCH repos/o/r/issues/5 -f state=closed --silent'",
             (
                 "python3 -c 'import subprocess; "
                 'subprocess.run(["gh", "pr", "merge", "5", "-R", "o/r"])\''
@@ -1878,6 +1877,116 @@ class TenthRoundTest(unittest.TestCase):
             )
         )
 
+    def test_a_single_quoted_shell_program_reads_as_its_commands(self):
+        # The shape of a real call (2026-12-02), project renamed: bash expands
+        # nothing in single quotes, so the wrapper adds nothing to the write.
+        note = "bash -c 'cd /home/x && glab mr note 254 --repo g/p -m hi'"
+        out = "https://git.example.org/g/p/-/merge_requests/254#note_1"
+        urls, data = self.urls([({"command": note}, out)])
+        self.assertEqual(
+            urls,
+            {"https://git.example.org/g/p/-/merge_requests/254": "acted"},
+        )
+        self.assertEqual(data["unresolved_forge_commands"], [])
+        for flags in ("-c", "-lc", "-xc"):
+            for shell in ("bash", "sh", "/bin/bash"):
+                cmd = f"{shell} {flags} '{WRITE}'"
+                with self.subTest(cmd=cmd[:12]):
+                    self.assertEqual(
+                        self.urls([({"command": cmd}, "")]),
+                        self.urls([({"command": WRITE}, "")]),
+                    )
+
+    def test_a_folded_heredoc_in_a_shell_program_keeps_the_rule(self):
+        # Review of 9def1d4: the program reads like the same commands given
+        # directly, also after a backslash-newline in a quoted heredoc.
+        program = (
+            'cat <<"EOF" > n.md\nline \\\nmore\nEOF\ngh pr comment 5 -R o/r -F n.md'
+        )
+        for cmd in (f"bash -c '{program}'", program):
+            with self.subTest(cmd=cmd[:8]):
+                urls, data = self.urls([({"command": cmd}, "")])
+                self.assertEqual(
+                    (urls, len(data["unresolved_forge_commands"])), ({}, 1)
+                )
+
+    def test_a_script_given_a_dash_c_string_is_not_its_program(self):
+        # Review of 9def1d4: deploy.sh gets `-c` and the string as arguments;
+        # the string is no program the call runs, so its write is not attributed.
+        urls, _data = self.urls([({"command": f"bash ./deploy.sh -c '{WRITE}'"}, "")])
+        self.assertEqual(urls, {})
+
+    def test_an_option_value_needs_an_option_that_takes_one(self):
+        # Review of 08e0a6b: `-i src` is no shell option with a value.
+        for text in ("grep bash -i src -c x ", "rg sh -t py -c foo "):
+            with self.subTest(text=text):
+                self.assertIsNone(dss.INLINE_PROGRAM_RE.search(text))
+
+    def test_a_shell_program_that_runs_more_stays_unresolved(self):
+        # CodeRabbit on e5e75d7: a quoted nested shell, and a name built by
+        # a command substitution that runs a write of its own.
+        curl = "curl -X POST https://t.example/api/issues -o /dev/null"
+        named = f"$({curl}; printf /bin)/bash -c 'true'"
+        for head in ('"/bin/bash"', '"$SHELL"', "sudo bash", "env bash"):
+            nested = f"bash -c '{head} -c \"{WRITE}\"'"
+            with self.subTest(head=head):
+                _urls, data = self.urls([({"command": nested}, "")])
+                self.assertEqual(len(data["unresolved_forge_commands"]), 1)
+        _urls, data = self.urls([({"command": named}, "")])
+        self.assertEqual(
+            data["unresolved_forge_commands"],
+            ["curl -X POST https://t.example/api/issues"],
+        )
+
+    def test_a_trailing_comment_is_nothing_beside_the_shell(self):
+        cmd = f"bash -c '{WRITE}'  # note"
+        self.assertEqual(
+            self.urls([({"command": cmd}, "")]),
+            self.urls([({"command": WRITE}, "")]),
+        )
+
+    def test_a_run_of_long_options_is_read_in_linear_time(self):
+        # Review of 20ae4cf: an option token with two readings made 22 options
+        # take 0.65 s and every further two quadruple it.
+        started = time.monotonic()
+        self.assertIsNone(dss.INLINE_PROGRAM_RE.search("bash " + "--aa " * 26 + "x"))
+        self.assertLess(time.monotonic() - started, 1.0)
+
+    def test_a_curl_write_as_a_shell_program_is_listed(self):
+        cmd = "bash -c 'curl -X POST https://tracker.example/api/issues -d x'"
+        _urls, data = self.urls([({"command": cmd}, "")])
+        self.assertEqual(
+            data["unresolved_forge_commands"],
+            ["curl -X POST https://tracker.example/api/issues"],
+        )
+
+    def test_a_shell_program_with_anything_beside_it_stays_unresolved(self):
+        self.assert_unresolved(
+            (
+                f"bash -c '{WRITE}' > /tmp/out",
+                f"bash -c '{WRITE}' | tee /tmp/out",
+                f"X=1 bash -c '{WRITE}'",
+                f"bash -c 'true'; bash -c '{WRITE}'",
+                # Review of 9def1d4: `-n` (nothing runs), and arguments after
+                # the program.
+                f"bash -n -c '{WRITE}'",
+                # Review of af68acf: `-e` and `-u` may stop before the write, and a
+                # long option before `-c` hid the program from the older rule too.
+                f"bash -ec 'false; {WRITE}'",
+                f"bash -uc 'echo $NOPE; {WRITE}'",
+                f"bash --login -c '{WRITE}'",
+                f"bash --norc -c '{WRITE}'",
+                f"bash -o pipefail -c '{WRITE}'",
+                # Review of 20ae4cf: option values with `/` or `~`, and a terminator.
+                f"bash --rcfile /tmp/rc -c '{WRITE}'",
+                f"bash --init-file ~/.rc -c '{WRITE}'",
+                f"bash -c '{WRITE}' &",
+                f"bash -c '{WRITE}';",
+                f"bash -o pipefail -O extglob --init-file x -c '{WRITE}'",
+                f"bash -c '{WRITE}' _ 5",
+            )
+        )
+
     def test_list_form_writes_the_verb_check_missed(self):
         head = "python3 - <<'PY'\nimport subprocess\n"
         self.assert_unresolved(
@@ -1897,8 +2006,7 @@ class TenthRoundTest(unittest.TestCase):
     def test_inline_program_flags(self):
         self.assert_unresolved(
             (
-                f"bash -lc '{WRITE}'",
-                f"bash -ec '{WRITE}'",
+                f'bash -c "{WRITE}"',
                 f'node -e \'cp.spawnSync("sh", ["-c", "{WRITE}"])\'',
                 f"perl -e 'system(\"{WRITE}\")'",
             )

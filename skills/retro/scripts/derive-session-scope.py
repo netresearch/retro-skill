@@ -276,8 +276,14 @@ HEREDOC_FILE_RE = re.compile(
 SCRIPT_SUFFIXES = (".sh", ".bash", ".zsh", ".py", ".js", ".mjs", ".rb", ".pl")
 # A shell or an interpreter given its program inline: `bash -lc '…'`,
 # `python3 -c '…'`, `node -e '…'`.
+# An option word is `-x` or `--long`, one way only: an ambiguous token
+# backtracks exponentially over a run of options. Only the options that take
+# a value (`-o pipefail`, `-O extglob`, `--rcfile /tmp/rc`, `--init-file x`)
+# are followed by one, a word without a leading dash; so `grep bash -i src -c`
+# runs no program. `sort -o sh -o out -c f` still matches: it errs towards
+# unresolved.
 INLINE_PROGRAM_RE = re.compile(
-    r"(?<![\w.-])(?:(?P<shell>bash|sh|zsh)\s+(?:-\w+\s+)*-[a-z]*c[a-z]*"
+    r"(?<![\w.-])(?:(?P<shell>bash|sh|zsh)\s+(?:(?:-[oO]|--rcfile|--init-file)\s+[^\s-]\S*\s+|-(?:-[\w-]+|\w+)\s+)*-[a-z]*c[a-z]*"
     r"|python3?\s+(?:-\w+\s+)*-c"
     r"|(?:node|ruby|perl)\s+(?:-\w+\s+)*-[a-z]*e[a-z]*)\s"
 )
@@ -1764,8 +1770,102 @@ def _review_thread_ids(command: str, write: re.Match, call: _Call) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+# The options a sole shell program may carry: `-c` with `-l` or `-x`. `-x`
+# only traces. `-l` reads the login profile first, a plain `bash -c` reads
+# `$BASH_ENV` and `zsh -c` reads `~/.zshenv`; a startup file that changes
+# directory or defines `gh` is an accepted limit. `-n` runs nothing. `-e` and
+# `-u` stop at a failing line and keep the rule on main; a `set -e` inside the
+# program is read like the same commands given directly.
+SOLE_SHELL_FLAG_RE = re.compile(r"-[clx]+")
+# Commands inside a sole shell program that run code they carry; such a
+# program is not read as its commands (`bash -c '"/bin/bash" -c "…"'`).
+NESTED_PROGRAM_HEADS = SHELLS | {
+    "python",
+    "python3",
+    "node",
+    "ruby",
+    "perl",
+    "eval",
+    "source",
+    ".",
+}
+
+
+def _sole_shell_program(command: str) -> str | None:
+    """The program of a call that is nothing but one shell given a program in
+    single quotes (`bash -c 'cd /x && glab mr note 5 …'`), or None.
+
+    Bash expands nothing inside single quotes, so the program runs exactly as
+    written and its writes are read as the commands they are. A program in
+    double quotes is expanded by the outer shell first and stays as it is, as
+    does a call with anything beside the shell: a redirect, a pipe, a second
+    command or an assignment before it. The program must be the last word
+    and every word before it one of the options in `SOLE_SHELL_FLAG_RE`, so
+    `bash x.sh -c '…'` (a script given two arguments), `bash -n -c '…'`
+    (nothing runs), `bash -ec '…'` (may stop before the write) and
+    positional arguments after the program stay too."""
+    shell = _shell(command)
+    if shell.root.has_error:
+        return None
+    nodes = [n for n in shell.root.named_children if n.type != "comment"]
+    if len(nodes) != 1 or nodes[0].type != "command":
+        return None
+    node = nodes[0]
+    if shell.source[shell._char[node.end_byte] :].split("#", 1)[0].strip():
+        return None  # `&` (run in the background) or `;` after the shell
+    name = node.child_by_field_name("name")
+    arguments = node.children_by_field_name("argument")
+    if name is None or len(node.children) != len(arguments) + 1:
+        return None
+    head = shell.source[shell._char[name.start_byte] : shell._char[name.end_byte]]
+    if "$" in head or "`" in head:
+        return None  # `$(…)/bash`: the name runs a command of its own
+    if os.path.basename(_word(shell, name)) not in SHELLS or not arguments:
+        return None
+    *options, program = arguments
+    flags = [_word(shell, o) for o in options]
+    if program.type != "raw_string" or not _sole_shell_flags(flags):
+        return None
+    text = _word(shell, program)
+    return None if _program_runs_more(text) else text
+
+
+def _sole_shell_flags(flags: list[str]) -> bool:
+    """Whether the words before a shell's program are `-c` and the options
+    `SOLE_SHELL_FLAG_RE` allows, `-c` last."""
+    return (
+        bool(flags)
+        and all(SOLE_SHELL_FLAG_RE.fullmatch(f) for f in flags)
+        and "c" in flags[-1]
+    )
+
+
+def _program_runs_more(text: str) -> bool:
+    """Whether a shell program holds a write in text, or runs a shell, an
+    interpreter, `eval` or `source` of its own: then the strict rule reads
+    the call around it, not its commands."""
+    if (
+        LIST_CALL_RE.search(text)
+        or any(_is_text(text, w) for w in _writes(text))
+        or any(_is_text(text, m) for m in PR_MERGE_WRAPPER_RE.finditer(text))
+    ):
+        return True
+    inner = _Shell(text)
+    for node in inner._walk():
+        head = node.child_by_field_name("name") if node.type == "command" else None
+        if head is not None and (
+            os.path.basename(_word(inner, head)) in NESTED_PROGRAM_HEADS
+        ):
+            return True
+    return False
+
+
 def _forge_write_artefacts(
-    command: str, result: str, gitlab_host: str, failed: bool = False
+    command: str,
+    result: str,
+    gitlab_host: str,
+    failed: bool = False,
+    folded: bool = False,
 ) -> tuple[list[dict[str, Any]], bool, list[str]]:
     """What a command's forge writes wrote to, as their output names it.
 
@@ -1780,8 +1880,13 @@ def _forge_write_artefacts(
     until the forge has named each thread's pull request."""
     if refused(result, failed):
         return [], False, []
-    folded = _joined(command) != command
+    # `folded` is passed in for a sole shell program: its text was folded
+    # with the call around it, so folding it again finds nothing.
+    folded = folded or _joined(command) != command
     command = _joined(command)
+    program = _sole_shell_program(command)
+    if program is not None:
+        return _forge_write_artefacts(program, result, gitlab_host, failed, folded)
     call = _Call(command, result, gitlab_host, failed)
     call.folded = folded
     writes = sorted(_writes(command), key=lambda w: _write_order(command, w))
@@ -1950,9 +2055,11 @@ class _ArtefactScan:
         silence. A refused call ran nothing."""
         if refused(result, is_error):
             return
+        command = _joined(command)
+        command = _sole_shell_program(command) or command
         self.unresolved += [
             squeeze(f"curl -X {method} {url}", 200)
-            for method, url in _http_writes(_joined(command))
+            for method, url in _http_writes(command)
         ]
 
     def tool_use(self, block: dict[str, Any]) -> None:

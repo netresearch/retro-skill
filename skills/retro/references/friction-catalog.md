@@ -345,15 +345,30 @@ than loopback is never attributed, not even against a forge API: it is listed
 as unresolved as `curl -X <METHOD> <URL>`, query string and userinfo dropped,
 so a ticket created in a tracker the core does not read shows up as a gap to
 fill with `--feedback-file`. Only a curl the call runs as its own command
-counts; one inside `bash -c '…'`, a heredoc or a script file is not seen.
+counts, also as the whole program of `bash -c '…'` (see below); one inside a
+heredoc, a script file, a double-quoted shell program, a shell with another
+option (`-e`, `-u`, `-n`, a long option) or a shell beside other commands is
+not seen.
 Writes through other tools — a script run in a
 later call, a script file the call did not write itself, `wget` or another
 HTTP client — are not seen at all; pass their PRs/MRs with `--pr-list`
-(a fleet driver's `opened.jsonl` works unchanged). A call that holds
+(a fleet driver's `opened.jsonl` works unchanged). A call that is nothing
+but one shell given its program in single quotes
+(`bash -c 'cd /x && glab mr note 5 …'`, also `-lc`, `-xc`, `sh`, `zsh`) is read as
+that program, because bash expands nothing in single quotes. The program
+is the last word, and the options before it are `-c` with `-l` or `-x` only
+(`-n` runs nothing; `-e` and `-u` keep the next rule). A program that
+holds a write in text, starts a shell or an interpreter itself, or a shell
+name built with `$(…)` keeps the next rule too. A trailing `&` or `;`
+counts as something beside the shell. A program in
+double quotes, or a shell with anything beside it (a redirect, a pipe, a
+second command, an assignment before it), stays under the next rule. A call that holds
 a write in text (a heredoc, a quoted string, or a list-form call such as
 `["gh", "pr", …]`) and also runs a program it carries is unresolved, whether
-or not that program writes: a shell given its program (`bash <<…`,
-`bash -lc '…'`); another interpreter's heredoc or inline program
+or not that program writes: a shell given its program that is not read as
+one (`bash <<…`, `bash -lc '…' | tee x`, `bash -ec '…'`, also with long options and option values such as
+`bash --login -c '…'`, `bash --rcfile /tmp/rc -c '…'` or
+`bash -o pipefail -c '…'`); another interpreter's heredoc or inline program
 (`python3 - <<…`, `python3 -c '…'`, `node -e '…'`) with a process call such
 as `subprocess`; or a script file the call writes from a heredoc
 (`cat > x.sh <<…`, `cat >> x.sh <<…`, `cat <<… > x.sh`, `tee x.sh <<…`,
