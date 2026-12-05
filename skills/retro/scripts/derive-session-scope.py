@@ -1824,28 +1824,40 @@ def _sole_shell_program(command: str) -> str | None:
         return None
     *options, program = arguments
     flags = [_word(shell, o) for o in options]
-    if (
-        program.type != "raw_string"
-        or not flags
-        or not all(SOLE_SHELL_FLAG_RE.fullmatch(f) for f in flags)
-        or "c" not in flags[-1]
-    ):
+    if program.type != "raw_string" or not _sole_shell_flags(flags):
         return None
     text = _word(shell, program)
+    return None if _program_runs_more(text) else text
+
+
+def _sole_shell_flags(flags: list[str]) -> bool:
+    """Whether the words before a shell's program are `-c` and the options
+    `SOLE_SHELL_FLAG_RE` allows, `-c` last."""
+    return (
+        bool(flags)
+        and all(SOLE_SHELL_FLAG_RE.fullmatch(f) for f in flags)
+        and "c" in flags[-1]
+    )
+
+
+def _program_runs_more(text: str) -> bool:
+    """Whether a shell program holds a write in text, or runs a shell, an
+    interpreter, `eval` or `source` of its own: then the strict rule reads
+    the call around it, not its commands."""
     if (
         LIST_CALL_RE.search(text)
         or any(_is_text(text, w) for w in _writes(text))
         or any(_is_text(text, m) for m in PR_MERGE_WRAPPER_RE.finditer(text))
     ):
-        return None  # a write in text inside the program: the strict rule
+        return True
     inner = _Shell(text)
     for node in inner._walk():
         head = node.child_by_field_name("name") if node.type == "command" else None
         if head is not None and (
             os.path.basename(_word(inner, head)) in NESTED_PROGRAM_HEADS
         ):
-            return None  # a program that runs a program of its own
-    return text
+            return True
+    return False
 
 
 def _forge_write_artefacts(
