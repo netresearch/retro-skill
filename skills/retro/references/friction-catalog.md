@@ -363,8 +363,8 @@ double quotes, or a shell with anything beside it (a redirect, a pipe, a
 second command, an assignment before it), stays under the next rule. A call that holds
 a write in text (a heredoc, a quoted string, or a list-form call such as
 `["gh", "pr", …]`) and also runs a program it carries is unresolved, whether
-or not that program writes: a shell given its program (`bash <<…`,
-`bash -lc '…'`, also with long options and option values such as
+or not that program writes: a shell given its program that is not read as
+one (`bash <<…`, `bash -lc '…' | tee x`, `bash -ec '…'`, also with long options and option values such as
 `bash --login -c '…'`, `bash --rcfile /tmp/rc -c '…'` or
 `bash -o pipefail -c '…'`); another interpreter's heredoc or inline program
 (`python3 - <<…`, `python3 -c '…'`, `node -e '…'`) with a process call such

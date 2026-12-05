@@ -280,7 +280,8 @@ SCRIPT_SUFFIXES = (".sh", ".bash", ".zsh", ".py", ".js", ".mjs", ".rb", ".pl")
 # backtracks exponentially over a run of options. Only the options that take
 # a value (`-o pipefail`, `-O extglob`, `--rcfile /tmp/rc`, `--init-file x`)
 # are followed by one, a word without a leading dash; so `grep bash -i src -c`
-# runs no program.
+# runs no program. `sort -o sh -o out -c f` still matches: it errs towards
+# unresolved.
 INLINE_PROGRAM_RE = re.compile(
     r"(?<![\w.-])(?:(?P<shell>bash|sh|zsh)\s+(?:(?:-[oO]|--rcfile|--init-file)\s+[^\s-]\S*\s+|-(?:-[\w-]+|\w+)\s+)*-[a-z]*c[a-z]*"
     r"|python3?\s+(?:-\w+\s+)*-c"
@@ -1770,7 +1771,8 @@ def _review_thread_ids(command: str, write: re.Match, call: _Call) -> list[str]:
 
 
 # The options a sole shell program may carry: `-c` with `-l` or `-x`. `-x`
-# only traces; `-l` reads the login profile first, and a profile that changes
+# only traces. `-l` reads the login profile first, a plain `bash -c` reads
+# `$BASH_ENV` and `zsh -c` reads `~/.zshenv`; a startup file that changes
 # directory or defines `gh` is an accepted limit. `-n` runs nothing. `-e` and
 # `-u` stop at a failing line and keep the rule on main; a `set -e` inside the
 # program is read like the same commands given directly.
