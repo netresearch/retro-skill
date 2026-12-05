@@ -1747,7 +1747,6 @@ class NinthRoundTest(unittest.TestCase):
             "cat > x.sh <<'EOF'\ngh pr merge 5 -R o/r --merge\nEOF\nchmod +x x.sh && ./x.sh",
             "cat <<'EOF' > /tmp/x.sh\ngh pr merge 5 -R o/r --merge\nEOF\nbash /tmp/x.sh",
             "tee x.sh <<'EOF' >/dev/null\ngh pr merge 5 -R o/r --merge\nEOF\nsh x.sh",
-            "bash -c 'gh api -X PATCH repos/o/r/issues/5 -f state=closed --silent'",
             (
                 "python3 -c 'import subprocess; "
                 'subprocess.run(["gh", "pr", "merge", "5", "-R", "o/r"])\''
@@ -1878,6 +1877,49 @@ class TenthRoundTest(unittest.TestCase):
             )
         )
 
+    def test_a_single_quoted_shell_program_reads_as_its_commands(self):
+        # Copied from session 9379e4c0 (2026-12-02): bash expands nothing in
+        # single quotes, so the wrapper adds nothing to the write inside it.
+        note = (
+            "bash -c 'cd /home/x && glab mr note 254 --repo "
+            "aws/ext-dns-provisioning -m hi'"
+        )
+        out = "https://git.example.org/aws/ext-dns-provisioning/-/merge_requests/254#note_1"
+        urls, data = self.urls([({"command": note}, out)])
+        self.assertEqual(
+            urls,
+            {
+                "https://git.example.org/aws/ext-dns-provisioning/-/merge_requests/254": "acted"
+            },
+        )
+        self.assertEqual(data["unresolved_forge_commands"], [])
+        for flags in ("-c", "-lc", "-ec"):
+            for shell in ("bash", "sh", "/bin/bash"):
+                cmd = f"{shell} {flags} '{WRITE}'"
+                with self.subTest(cmd=cmd[:12]):
+                    self.assertEqual(
+                        self.urls([({"command": cmd}, "")]),
+                        self.urls([({"command": WRITE}, "")]),
+                    )
+
+    def test_a_curl_write_as_a_shell_program_is_listed(self):
+        cmd = "bash -c 'curl -X POST https://tracker.example/api/issues -d x'"
+        _urls, data = self.urls([({"command": cmd}, "")])
+        self.assertEqual(
+            data["unresolved_forge_commands"],
+            ["curl -X POST https://tracker.example/api/issues"],
+        )
+
+    def test_a_shell_program_with_anything_beside_it_stays_unresolved(self):
+        self.assert_unresolved(
+            (
+                f"bash -c '{WRITE}' > /tmp/out",
+                f"bash -c '{WRITE}' | tee /tmp/out",
+                f"X=1 bash -c '{WRITE}'",
+                f"bash -c 'true'; bash -c '{WRITE}'",
+            )
+        )
+
     def test_list_form_writes_the_verb_check_missed(self):
         head = "python3 - <<'PY'\nimport subprocess\n"
         self.assert_unresolved(
@@ -1897,8 +1939,7 @@ class TenthRoundTest(unittest.TestCase):
     def test_inline_program_flags(self):
         self.assert_unresolved(
             (
-                f"bash -lc '{WRITE}'",
-                f"bash -ec '{WRITE}'",
+                f'bash -c "{WRITE}"',
                 f'node -e \'cp.spawnSync("sh", ["-c", "{WRITE}"])\'',
                 f"perl -e 'system(\"{WRITE}\")'",
             )

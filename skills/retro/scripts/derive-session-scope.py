@@ -1764,6 +1764,34 @@ def _review_thread_ids(command: str, write: re.Match, call: _Call) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+def _sole_shell_program(command: str) -> str | None:
+    """The program of a call that is nothing but one shell given a program in
+    single quotes (`bash -c 'cd /x && glab mr note 5 …'`), or None.
+
+    Bash expands nothing inside single quotes, so the program runs exactly as
+    written and its writes are read as the commands they are. A program in
+    double quotes is expanded by the outer shell first and stays as it is, as
+    does a call with anything beside the shell: a redirect, a pipe, a second
+    command or an assignment before it."""
+    shell = _shell(command)
+    if shell.root.has_error:
+        return None
+    nodes = [n for n in shell.root.named_children if n.type != "comment"]
+    if len(nodes) != 1 or nodes[0].type != "command":
+        return None
+    node = nodes[0]
+    name = node.child_by_field_name("name")
+    arguments = node.children_by_field_name("argument")
+    if name is None or len(node.children) != len(arguments) + 1:
+        return None
+    if os.path.basename(_word(shell, name)) not in SHELLS:
+        return None
+    program = _shell_program(shell, [name, *arguments])
+    if program is None or program.type != "raw_string":
+        return None
+    return _word(shell, program)
+
+
 def _forge_write_artefacts(
     command: str, result: str, gitlab_host: str, failed: bool = False
 ) -> tuple[list[dict[str, Any]], bool, list[str]]:
@@ -1782,6 +1810,9 @@ def _forge_write_artefacts(
         return [], False, []
     folded = _joined(command) != command
     command = _joined(command)
+    program = _sole_shell_program(command)
+    if program is not None:
+        return _forge_write_artefacts(program, result, gitlab_host, failed)
     call = _Call(command, result, gitlab_host, failed)
     call.folded = folded
     writes = sorted(_writes(command), key=lambda w: _write_order(command, w))
@@ -1950,9 +1981,11 @@ class _ArtefactScan:
         silence. A refused call ran nothing."""
         if refused(result, is_error):
             return
+        command = _joined(command)
+        command = _sole_shell_program(command) or command
         self.unresolved += [
             squeeze(f"curl -X {method} {url}", 200)
-            for method, url in _http_writes(_joined(command))
+            for method, url in _http_writes(command)
         ]
 
     def tool_use(self, block: dict[str, Any]) -> None:

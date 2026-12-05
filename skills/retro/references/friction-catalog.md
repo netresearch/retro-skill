@@ -345,11 +345,17 @@ than loopback is never attributed, not even against a forge API: it is listed
 as unresolved as `curl -X <METHOD> <URL>`, query string and userinfo dropped,
 so a ticket created in a tracker the core does not read shows up as a gap to
 fill with `--feedback-file`. Only a curl the call runs as its own command
-counts; one inside `bash -c '…'`, a heredoc or a script file is not seen.
+counts, also as the whole program of `bash -c '…'` (see below); one inside a
+heredoc, a script file or a shell beside other commands is not seen.
 Writes through other tools — a script run in a
 later call, a script file the call did not write itself, `wget` or another
 HTTP client — are not seen at all; pass their PRs/MRs with `--pr-list`
-(a fleet driver's `opened.jsonl` works unchanged). A call that holds
+(a fleet driver's `opened.jsonl` works unchanged). A call that is nothing
+but one shell given its program in single quotes
+(`bash -c 'cd /x && glab mr note 5 …'`, also `-lc`, `-ec`, `sh`) is read as
+that program, because bash expands nothing in single quotes. A program in
+double quotes, or a shell with anything beside it (a redirect, a pipe, a
+second command, an assignment before it), stays under the next rule. A call that holds
 a write in text (a heredoc, a quoted string, or a list-form call such as
 `["gh", "pr", …]`) and also runs a program it carries is unresolved, whether
 or not that program writes: a shell given its program (`bash <<…`,
