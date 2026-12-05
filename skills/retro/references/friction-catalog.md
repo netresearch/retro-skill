@@ -355,13 +355,15 @@ but one shell given its program in single quotes
 (`bash -c 'cd /x && glab mr note 5 …'`, also `-lc`, `-xc`, `sh`) is read as
 that program, because bash expands nothing in single quotes. The program
 is the last word, and the options before it are `-c` with `-l` or `-x` only
-(`-n` runs nothing; `-e` and `-u` may stop before the write). A program in
+(`-n` runs nothing; `-e` and `-u` keep the next rule). A trailing `&` or `;`
+counts as something beside the shell. A program in
 double quotes, or a shell with anything beside it (a redirect, a pipe, a
 second command, an assignment before it), stays under the next rule. A call that holds
 a write in text (a heredoc, a quoted string, or a list-form call such as
 `["gh", "pr", …]`) and also runs a program it carries is unresolved, whether
 or not that program writes: a shell given its program (`bash <<…`,
-`bash -lc '…'`, also with a long option such as `bash --login -c '…'` or
+`bash -lc '…'`, also with long options and option values such as
+`bash --login -c '…'`, `bash --rcfile /tmp/rc -c '…'` or
 `bash -o pipefail -c '…'`); another interpreter's heredoc or inline program
 (`python3 - <<…`, `python3 -c '…'`, `node -e '…'`) with a process call such
 as `subprocess`; or a script file the call writes from a heredoc

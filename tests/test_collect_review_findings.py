@@ -1878,19 +1878,14 @@ class TenthRoundTest(unittest.TestCase):
         )
 
     def test_a_single_quoted_shell_program_reads_as_its_commands(self):
-        # Copied from session 9379e4c0 (2026-12-02): bash expands nothing in
-        # single quotes, so the wrapper adds nothing to the write inside it.
-        note = (
-            "bash -c 'cd /home/x && glab mr note 254 --repo "
-            "aws/ext-dns-provisioning -m hi'"
-        )
-        out = "https://git.example.org/aws/ext-dns-provisioning/-/merge_requests/254#note_1"
+        # The shape of a real call (2026-12-02), project renamed: bash expands
+        # nothing in single quotes, so the wrapper adds nothing to the write.
+        note = "bash -c 'cd /home/x && glab mr note 254 --repo g/p -m hi'"
+        out = "https://git.example.org/g/p/-/merge_requests/254#note_1"
         urls, data = self.urls([({"command": note}, out)])
         self.assertEqual(
             urls,
-            {
-                "https://git.example.org/aws/ext-dns-provisioning/-/merge_requests/254": "acted"
-            },
+            {"https://git.example.org/g/p/-/merge_requests/254": "acted"},
         )
         self.assertEqual(data["unresolved_forge_commands"], [])
         for flags in ("-c", "-lc", "-xc"):
@@ -1921,6 +1916,13 @@ class TenthRoundTest(unittest.TestCase):
         urls, _data = self.urls([({"command": f"bash ./deploy.sh -c '{WRITE}'"}, "")])
         self.assertEqual(urls, {})
 
+    def test_a_run_of_long_options_is_read_in_linear_time(self):
+        # Review of 20ae4cf: an option token with two readings made 22 options
+        # take 0.65 s and every further two quadruple it.
+        started = time.monotonic()
+        self.assertIsNone(dss.INLINE_PROGRAM_RE.search("bash " + "--aa " * 26 + "x"))
+        self.assertLess(time.monotonic() - started, 1.0)
+
     def test_a_curl_write_as_a_shell_program_is_listed(self):
         cmd = "bash -c 'curl -X POST https://tracker.example/api/issues -d x'"
         _urls, data = self.urls([({"command": cmd}, "")])
@@ -1946,6 +1948,11 @@ class TenthRoundTest(unittest.TestCase):
                 f"bash --login -c '{WRITE}'",
                 f"bash --norc -c '{WRITE}'",
                 f"bash -o pipefail -c '{WRITE}'",
+                # Review of 20ae4cf: option values with `/` or `~`, and a terminator.
+                f"bash --rcfile /tmp/rc -c '{WRITE}'",
+                f"bash --init-file ~/.rc -c '{WRITE}'",
+                f"bash -c '{WRITE}' &",
+                f"bash -c '{WRITE}';",
                 f"bash -c '{WRITE}' _ 5",
             )
         )
