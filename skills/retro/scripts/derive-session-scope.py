@@ -1832,6 +1832,12 @@ def _sole_shell_program(command: str) -> str | None:
     ):
         return None
     text = _word(shell, program)
+    if (
+        LIST_CALL_RE.search(text)
+        or any(_is_text(text, w) for w in _writes(text))
+        or any(_is_text(text, m) for m in PR_MERGE_WRAPPER_RE.finditer(text))
+    ):
+        return None  # a write in text inside the program: the strict rule
     inner = _Shell(text)
     for node in inner._walk():
         head = node.child_by_field_name("name") if node.type == "command" else None

@@ -1926,10 +1926,12 @@ class TenthRoundTest(unittest.TestCase):
         # CodeRabbit on e5e75d7: a quoted nested shell, and a name built by
         # a command substitution that runs a write of its own.
         curl = "curl -X POST https://t.example/api/issues -o /dev/null"
-        nested = f'bash -c \'"/bin/bash" -c "{WRITE}"\''
         named = f"$({curl}; printf /bin)/bash -c 'true'"
-        _urls, data = self.urls([({"command": nested}, "")])
-        self.assertEqual(len(data["unresolved_forge_commands"]), 1)
+        for head in ('"/bin/bash"', '"$SHELL"', "sudo bash", "env bash"):
+            nested = f"bash -c '{head} -c \"{WRITE}\"'"
+            with self.subTest(head=head):
+                _urls, data = self.urls([({"command": nested}, "")])
+                self.assertEqual(len(data["unresolved_forge_commands"]), 1)
         _urls, data = self.urls([({"command": named}, "")])
         self.assertEqual(
             data["unresolved_forge_commands"],

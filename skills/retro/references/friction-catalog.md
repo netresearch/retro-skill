@@ -358,8 +358,8 @@ but one shell given its program in single quotes
 that program, because bash expands nothing in single quotes. The program
 is the last word, and the options before it are `-c` with `-l` or `-x` only
 (`-n` runs nothing; `-e` and `-u` keep the next rule). A program that
-starts a shell or an interpreter itself, or a shell name built with `$(…)`,
-keeps the next rule too. A trailing `&` or `;`
+holds a write in text, starts a shell or an interpreter itself, or a shell
+name built with `$(…)` keeps the next rule too. A trailing `&` or `;`
 counts as something beside the shell. A program in
 double quotes, or a shell with anything beside it (a redirect, a pipe, a
 second command, an assignment before it), stays under the next rule. A call that holds
