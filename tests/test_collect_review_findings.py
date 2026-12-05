@@ -1922,6 +1922,20 @@ class TenthRoundTest(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertIsNone(dss.INLINE_PROGRAM_RE.search(text))
 
+    def test_a_shell_program_that_runs_more_stays_unresolved(self):
+        # CodeRabbit on e5e75d7: a quoted nested shell, and a name built by
+        # a command substitution that runs a write of its own.
+        curl = "curl -X POST https://t.example/api/issues -o /dev/null"
+        nested = f'bash -c \'"/bin/bash" -c "{WRITE}"\''
+        named = f"$({curl}; printf /bin)/bash -c 'true'"
+        _urls, data = self.urls([({"command": nested}, "")])
+        self.assertEqual(len(data["unresolved_forge_commands"]), 1)
+        _urls, data = self.urls([({"command": named}, "")])
+        self.assertEqual(
+            data["unresolved_forge_commands"],
+            ["curl -X POST https://t.example/api/issues"],
+        )
+
     def test_a_trailing_comment_is_nothing_beside_the_shell(self):
         cmd = f"bash -c '{WRITE}'  # note"
         self.assertEqual(

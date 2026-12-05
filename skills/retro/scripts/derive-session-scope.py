@@ -1777,6 +1777,18 @@ def _review_thread_ids(command: str, write: re.Match, call: _Call) -> list[str]:
 # `-u` stop at a failing line and keep the rule on main; a `set -e` inside the
 # program is read like the same commands given directly.
 SOLE_SHELL_FLAG_RE = re.compile(r"-[clx]+")
+# Commands inside a sole shell program that run code they carry; such a
+# program is not read as its commands (`bash -c '"/bin/bash" -c "…"'`).
+NESTED_PROGRAM_HEADS = SHELLS | {
+    "python",
+    "python3",
+    "node",
+    "ruby",
+    "perl",
+    "eval",
+    "source",
+    ".",
+}
 
 
 def _sole_shell_program(command: str) -> str | None:
@@ -1805,6 +1817,9 @@ def _sole_shell_program(command: str) -> str | None:
     arguments = node.children_by_field_name("argument")
     if name is None or len(node.children) != len(arguments) + 1:
         return None
+    head = shell.source[shell._char[name.start_byte] : shell._char[name.end_byte]]
+    if "$" in head or "`" in head:
+        return None  # `$(…)/bash`: the name runs a command of its own
     if os.path.basename(_word(shell, name)) not in SHELLS or not arguments:
         return None
     *options, program = arguments
@@ -1816,7 +1831,15 @@ def _sole_shell_program(command: str) -> str | None:
         or "c" not in flags[-1]
     ):
         return None
-    return _word(shell, program)
+    text = _word(shell, program)
+    inner = _Shell(text)
+    for node in inner._walk():
+        head = node.child_by_field_name("name") if node.type == "command" else None
+        if head is not None and (
+            os.path.basename(_word(inner, head)) in NESTED_PROGRAM_HEADS
+        ):
+            return None  # a program that runs a program of its own
+    return text
 
 
 def _forge_write_artefacts(
