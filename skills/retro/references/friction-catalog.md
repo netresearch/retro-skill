@@ -353,7 +353,9 @@ HTTP client — are not seen at all; pass their PRs/MRs with `--pr-list`
 (a fleet driver's `opened.jsonl` works unchanged). A call that is nothing
 but one shell given its program in single quotes
 (`bash -c 'cd /x && glab mr note 5 …'`, also `-lc`, `-ec`, `sh`) is read as
-that program, because bash expands nothing in single quotes. A program in
+that program, because bash expands nothing in single quotes. The program
+is the last word, and the options before it are `-c` with `-l`, `-e`, `-u`
+or `-x` only (`-n` runs nothing). A program in
 double quotes, or a shell with anything beside it (a redirect, a pipe, a
 second command, an assignment before it), stays under the next rule. A call that holds
 a write in text (a heredoc, a quoted string, or a list-form call such as

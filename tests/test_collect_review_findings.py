@@ -1902,6 +1902,25 @@ class TenthRoundTest(unittest.TestCase):
                         self.urls([({"command": WRITE}, "")]),
                     )
 
+    def test_a_folded_heredoc_in_a_shell_program_keeps_the_rule(self):
+        # Review of 9def1d4: the program reads like the same commands given
+        # directly, also after a backslash-newline in a quoted heredoc.
+        program = (
+            'cat <<"EOF" > n.md\nline \\\nmore\nEOF\ngh pr comment 5 -R o/r -F n.md'
+        )
+        for cmd in (f"bash -c '{program}'", program):
+            with self.subTest(cmd=cmd[:8]):
+                urls, data = self.urls([({"command": cmd}, "")])
+                self.assertEqual(
+                    (urls, len(data["unresolved_forge_commands"])), ({}, 1)
+                )
+
+    def test_a_script_given_a_dash_c_string_is_not_its_program(self):
+        # Review of 9def1d4: deploy.sh gets `-c` and the string as arguments;
+        # the string is no program the call runs, so its write is not attributed.
+        urls, _data = self.urls([({"command": f"bash ./deploy.sh -c '{WRITE}'"}, "")])
+        self.assertEqual(urls, {})
+
     def test_a_curl_write_as_a_shell_program_is_listed(self):
         cmd = "bash -c 'curl -X POST https://tracker.example/api/issues -d x'"
         _urls, data = self.urls([({"command": cmd}, "")])
@@ -1917,6 +1936,10 @@ class TenthRoundTest(unittest.TestCase):
                 f"bash -c '{WRITE}' | tee /tmp/out",
                 f"X=1 bash -c '{WRITE}'",
                 f"bash -c 'true'; bash -c '{WRITE}'",
+                # Review of 9def1d4: `-n` (nothing runs), and arguments after
+                # the program.
+                f"bash -n -c '{WRITE}'",
+                f"bash -c '{WRITE}' _ 5",
             )
         )
 

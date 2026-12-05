@@ -1764,6 +1764,11 @@ def _review_thread_ids(command: str, write: re.Match, call: _Call) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+# The options a sole shell program may carry: `-c` with `-l`, `-e`, `-u` or
+# `-x`, which change neither what runs nor whether it runs (`-n` runs nothing).
+SOLE_SHELL_FLAG_RE = re.compile(r"-[celux]+")
+
+
 def _sole_shell_program(command: str) -> str | None:
     """The program of a call that is nothing but one shell given a program in
     single quotes (`bash -c 'cd /x && glab mr note 5 …'`), or None.
@@ -1772,7 +1777,10 @@ def _sole_shell_program(command: str) -> str | None:
     written and its writes are read as the commands they are. A program in
     double quotes is expanded by the outer shell first and stays as it is, as
     does a call with anything beside the shell: a redirect, a pipe, a second
-    command or an assignment before it."""
+    command or an assignment before it. The program must be the last word
+    and every word before it one of the options in `SOLE_SHELL_FLAG_RE`, so
+    `bash x.sh -c '…'` (a script given two arguments), `bash -n -c '…'`
+    (nothing runs) and positional arguments after the program stay too."""
     shell = _shell(command)
     if shell.root.has_error:
         return None
@@ -1784,16 +1792,26 @@ def _sole_shell_program(command: str) -> str | None:
     arguments = node.children_by_field_name("argument")
     if name is None or len(node.children) != len(arguments) + 1:
         return None
-    if os.path.basename(_word(shell, name)) not in SHELLS:
+    if os.path.basename(_word(shell, name)) not in SHELLS or not arguments:
         return None
-    program = _shell_program(shell, [name, *arguments])
-    if program is None or program.type != "raw_string":
+    *options, program = arguments
+    flags = [_word(shell, o) for o in options]
+    if (
+        program.type != "raw_string"
+        or not flags
+        or not all(SOLE_SHELL_FLAG_RE.fullmatch(f) for f in flags)
+        or "c" not in flags[-1]
+    ):
         return None
     return _word(shell, program)
 
 
 def _forge_write_artefacts(
-    command: str, result: str, gitlab_host: str, failed: bool = False
+    command: str,
+    result: str,
+    gitlab_host: str,
+    failed: bool = False,
+    folded: bool = False,
 ) -> tuple[list[dict[str, Any]], bool, list[str]]:
     """What a command's forge writes wrote to, as their output names it.
 
@@ -1808,11 +1826,13 @@ def _forge_write_artefacts(
     until the forge has named each thread's pull request."""
     if refused(result, failed):
         return [], False, []
-    folded = _joined(command) != command
+    # `folded` is passed in for a sole shell program: its text was folded
+    # with the call around it, so folding it again finds nothing.
+    folded = folded or _joined(command) != command
     command = _joined(command)
     program = _sole_shell_program(command)
     if program is not None:
-        return _forge_write_artefacts(program, result, gitlab_host, failed)
+        return _forge_write_artefacts(program, result, gitlab_host, failed, folded)
     call = _Call(command, result, gitlab_host, failed)
     call.folded = folded
     writes = sorted(_writes(command), key=lambda w: _write_order(command, w))
