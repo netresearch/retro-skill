@@ -346,13 +346,15 @@ as unresolved as `curl -X <METHOD> <URL>`, query string and userinfo dropped,
 so a ticket created in a tracker the core does not read shows up as a gap to
 fill with `--feedback-file`. Only a curl the call runs as its own command
 counts, also as the whole program of `bash -c '…'` (see below); one inside a
-heredoc, a script file or a shell beside other commands is not seen.
+heredoc, a script file, a double-quoted shell program, a shell with another
+option (`-e`, `-u`, `-n`, a long option) or a shell beside other commands is
+not seen.
 Writes through other tools — a script run in a
 later call, a script file the call did not write itself, `wget` or another
 HTTP client — are not seen at all; pass their PRs/MRs with `--pr-list`
 (a fleet driver's `opened.jsonl` works unchanged). A call that is nothing
 but one shell given its program in single quotes
-(`bash -c 'cd /x && glab mr note 5 …'`, also `-lc`, `-xc`, `sh`) is read as
+(`bash -c 'cd /x && glab mr note 5 …'`, also `-lc`, `-xc`, `sh`, `zsh`) is read as
 that program, because bash expands nothing in single quotes. The program
 is the last word, and the options before it are `-c` with `-l` or `-x` only
 (`-n` runs nothing; `-e` and `-u` keep the next rule). A trailing `&` or `;`

@@ -277,10 +277,12 @@ SCRIPT_SUFFIXES = (".sh", ".bash", ".zsh", ".py", ".js", ".mjs", ".rb", ".pl")
 # A shell or an interpreter given its program inline: `bash -lc '…'`,
 # `python3 -c '…'`, `node -e '…'`.
 # An option word is `-x` or `--long`, one way only: an ambiguous token
-# backtracks exponentially over a run of options. A value (`-o pipefail`,
-# `--rcfile /tmp/rc`) is a word without a leading dash before the next option.
+# backtracks exponentially over a run of options. Only the options that take
+# a value (`-o pipefail`, `-O extglob`, `--rcfile /tmp/rc`, `--init-file x`)
+# are followed by one, a word without a leading dash; so `grep bash -i src -c`
+# runs no program.
 INLINE_PROGRAM_RE = re.compile(
-    r"(?<![\w.-])(?:(?P<shell>bash|sh|zsh)\s+(?:-(?:-[\w-]+|\w+)\s+(?:[^\s-]\S*\s+(?=-))?)*-[a-z]*c[a-z]*"
+    r"(?<![\w.-])(?:(?P<shell>bash|sh|zsh)\s+(?:(?:-[oO]|--rcfile|--init-file)\s+[^\s-]\S*\s+|-(?:-[\w-]+|\w+)\s+)*-[a-z]*c[a-z]*"
     r"|python3?\s+(?:-\w+\s+)*-c"
     r"|(?:node|ruby|perl)\s+(?:-\w+\s+)*-[a-z]*e[a-z]*)\s"
 )
@@ -1767,8 +1769,9 @@ def _review_thread_ids(command: str, write: re.Match, call: _Call) -> list[str]:
     return list(dict.fromkeys(found))
 
 
-# The options a sole shell program may carry: `-c` with `-l` or `-x`, which
-# change neither what runs nor whether it runs. `-n` runs nothing. `-e` and
+# The options a sole shell program may carry: `-c` with `-l` or `-x`. `-x`
+# only traces; `-l` reads the login profile first, and a profile that changes
+# directory or defines `gh` is an accepted limit. `-n` runs nothing. `-e` and
 # `-u` stop at a failing line and keep the rule on main; a `set -e` inside the
 # program is read like the same commands given directly.
 SOLE_SHELL_FLAG_RE = re.compile(r"-[clx]+")
@@ -1794,7 +1797,7 @@ def _sole_shell_program(command: str) -> str | None:
     if len(nodes) != 1 or nodes[0].type != "command":
         return None
     node = nodes[0]
-    if shell.source[shell._char[node.end_byte] :].strip():
+    if shell.source[shell._char[node.end_byte] :].split("#", 1)[0].strip():
         return None  # `&` (run in the background) or `;` after the shell
     name = node.child_by_field_name("name")
     arguments = node.children_by_field_name("argument")

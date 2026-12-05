@@ -1916,6 +1916,19 @@ class TenthRoundTest(unittest.TestCase):
         urls, _data = self.urls([({"command": f"bash ./deploy.sh -c '{WRITE}'"}, "")])
         self.assertEqual(urls, {})
 
+    def test_an_option_value_needs_an_option_that_takes_one(self):
+        # Review of 08e0a6b: `-i src` is no shell option with a value.
+        for text in ("grep bash -i src -c x ", "rg sh -t py -c foo "):
+            with self.subTest(text=text):
+                self.assertIsNone(dss.INLINE_PROGRAM_RE.search(text))
+
+    def test_a_trailing_comment_is_nothing_beside_the_shell(self):
+        cmd = f"bash -c '{WRITE}'  # note"
+        self.assertEqual(
+            self.urls([({"command": cmd}, "")]),
+            self.urls([({"command": WRITE}, "")]),
+        )
+
     def test_a_run_of_long_options_is_read_in_linear_time(self):
         # Review of 20ae4cf: an option token with two readings made 22 options
         # take 0.65 s and every further two quadruple it.
@@ -1953,6 +1966,7 @@ class TenthRoundTest(unittest.TestCase):
                 f"bash --init-file ~/.rc -c '{WRITE}'",
                 f"bash -c '{WRITE}' &",
                 f"bash -c '{WRITE}';",
+                f"bash -o pipefail -O extglob --init-file x -c '{WRITE}'",
                 f"bash -c '{WRITE}' _ 5",
             )
         )
