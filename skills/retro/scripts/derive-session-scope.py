@@ -277,7 +277,7 @@ SCRIPT_SUFFIXES = (".sh", ".bash", ".zsh", ".py", ".js", ".mjs", ".rb", ".pl")
 # A shell or an interpreter given its program inline: `bash -lc '…'`,
 # `python3 -c '…'`, `node -e '…'`.
 INLINE_PROGRAM_RE = re.compile(
-    r"(?<![\w.-])(?:(?P<shell>bash|sh|zsh)\s+(?:-\w+\s+)*-[a-z]*c[a-z]*"
+    r"(?<![\w.-])(?:(?P<shell>bash|sh|zsh)\s+(?:-{1,2}[\w-]+\s+(?:[a-z]+\s+(?=-))?)*-[a-z]*c[a-z]*"
     r"|python3?\s+(?:-\w+\s+)*-c"
     r"|(?:node|ruby|perl)\s+(?:-\w+\s+)*-[a-z]*e[a-z]*)\s"
 )
@@ -1764,9 +1764,10 @@ def _review_thread_ids(command: str, write: re.Match, call: _Call) -> list[str]:
     return list(dict.fromkeys(found))
 
 
-# The options a sole shell program may carry: `-c` with `-l`, `-e`, `-u` or
-# `-x`, which change neither what runs nor whether it runs (`-n` runs nothing).
-SOLE_SHELL_FLAG_RE = re.compile(r"-[celux]+")
+# The options a sole shell program may carry: `-c` with `-l` or `-x`, which
+# change neither what runs nor whether it runs. `-n` runs nothing, and `-e`
+# or `-u` stop the program at a failing line, before a write it holds.
+SOLE_SHELL_FLAG_RE = re.compile(r"-[clx]+")
 
 
 def _sole_shell_program(command: str) -> str | None:
@@ -1780,7 +1781,8 @@ def _sole_shell_program(command: str) -> str | None:
     command or an assignment before it. The program must be the last word
     and every word before it one of the options in `SOLE_SHELL_FLAG_RE`, so
     `bash x.sh -c '…'` (a script given two arguments), `bash -n -c '…'`
-    (nothing runs) and positional arguments after the program stay too."""
+    (nothing runs), `bash -ec '…'` (may stop before the write) and
+    positional arguments after the program stay too."""
     shell = _shell(command)
     if shell.root.has_error:
         return None

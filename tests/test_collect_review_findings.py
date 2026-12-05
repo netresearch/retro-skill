@@ -1893,7 +1893,7 @@ class TenthRoundTest(unittest.TestCase):
             },
         )
         self.assertEqual(data["unresolved_forge_commands"], [])
-        for flags in ("-c", "-lc", "-ec"):
+        for flags in ("-c", "-lc", "-xc"):
             for shell in ("bash", "sh", "/bin/bash"):
                 cmd = f"{shell} {flags} '{WRITE}'"
                 with self.subTest(cmd=cmd[:12]):
@@ -1939,6 +1939,13 @@ class TenthRoundTest(unittest.TestCase):
                 # Review of 9def1d4: `-n` (nothing runs), and arguments after
                 # the program.
                 f"bash -n -c '{WRITE}'",
+                # Review of af68acf: `-e` and `-u` may stop before the write, and a
+                # long option before `-c` hid the program from the older rule too.
+                f"bash -ec 'false; {WRITE}'",
+                f"bash -uc 'echo $NOPE; {WRITE}'",
+                f"bash --login -c '{WRITE}'",
+                f"bash --norc -c '{WRITE}'",
+                f"bash -o pipefail -c '{WRITE}'",
                 f"bash -c '{WRITE}' _ 5",
             )
         )
